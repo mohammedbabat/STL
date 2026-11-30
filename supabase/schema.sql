@@ -131,6 +131,15 @@ create table if not exists public.einstellungen (
   wert       jsonb not null default '{}'
 );
 
+-- E-Mail-Adressen, die automatisch Admin werden (nach E-Mail-Bestätigung)
+create table if not exists public.admin_emails (
+  email text primary key check (email = lower(email))
+);
+insert into public.admin_emails (email) values
+  ('mohammed-babat@hotmail.com'),
+  ('aimantamroq1991@gmail.com')
+on conflict (email) do nothing;
+
 create index if not exists anfragen_kunde_idx   on public.anfragen(kunde_id);
 create index if not exists anfragen_user_idx    on public.anfragen(user_id);
 create index if not exists angebote_kunde_idx   on public.angebote(kunde_id);
@@ -174,6 +183,24 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Admin-Rolle vergeben, sobald eine Adresse aus admin_emails bestätigt ist
+create or replace function public.admin_bei_bestaetigung()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.email_confirmed_at is not null
+     and exists (select 1 from public.admin_emails where email = lower(new.email)) then
+    insert into public.profiles (id, rolle) values (new.id, 'admin')
+    on conflict (id) do update set rolle = 'admin';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_confirmed on auth.users;
+create trigger on_auth_user_confirmed
+  after insert or update of email_confirmed_at on auth.users
+  for each row execute function public.admin_bei_bestaetigung();
 
 -- Neue Anfrage: Kunde automatisch zuordnen (nicht fälschbar)
 create or replace function public.anfrage_vorbelegen()
@@ -247,6 +274,7 @@ alter table public.angebote      enable row level security;
 alter table public.rechnungen    enable row level security;
 alter table public.ausgaben      enable row level security;
 alter table public.einstellungen enable row level security;
+alter table public.admin_emails  enable row level security;
 
 -- vorhandene Policies entfernen (Wiederholbarkeit)
 do $$
@@ -254,7 +282,7 @@ declare r record;
 begin
   for r in select policyname, tablename from pg_policies
            where schemaname = 'public'
-             and tablename in ('profiles','kunden','anfragen','auftraege','angebote','rechnungen','ausgaben','einstellungen')
+             and tablename in ('profiles','kunden','anfragen','auftraege','angebote','rechnungen','ausgaben','einstellungen','admin_emails')
   loop
     execute format('drop policy if exists %I on public.%I', r.policyname, r.tablename);
   end loop;
@@ -306,6 +334,10 @@ create policy einstellungen_select on public.einstellungen for select to anon, a
 create policy einstellungen_admin on public.einstellungen for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
+-- admin_emails: nur Admin
+create policy admin_emails_admin on public.admin_emails for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
 -- Rechte
 grant usage on schema public to anon, authenticated;
 grant select on public.einstellungen to anon;
@@ -340,9 +372,16 @@ values ('firma', jsonb_build_object('Firmenname','STL','Kleinunternehmer',true,'
 on conflict (schluessel) do nothing;
 
 -- ---------------------------------------------------------------------
--- 6. DICH ZUM ADMIN MACHEN
---    Erst auf der Webseite registrieren + E-Mail bestätigen,
---    dann die E-Mail-Adresse unten eintragen und nur diese Zeile ausführen:
+-- 6. Admins
+--    Admin wird automatisch, wer sich mit einer Adresse aus admin_emails
+--    registriert und die E-Mail bestätigt. Bereits bestätigte Konten
+--    mit diesen Adressen werden hier sofort zu Admins:
 -- ---------------------------------------------------------------------
--- update public.profiles set rolle = 'admin'
---  where id = (select id from auth.users where email = 'DEINE-EMAIL@BEISPIEL.DE');
+insert into public.profiles (id, rolle)
+select u.id, 'admin' from auth.users u
+ where u.email_confirmed_at is not null
+   and lower(u.email) in (select email from public.admin_emails)
+on conflict (id) do update set rolle = 'admin';
+
+-- Weiteren Admin hinzufügen (danach registrieren + bestätigen):
+-- insert into public.admin_emails (email) values ('neue.adresse@beispiel.de');

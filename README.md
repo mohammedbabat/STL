@@ -34,14 +34,13 @@ const CONFIG = {
 };
 ```
 
-### 4. Dich zum Admin machen
-1. Auf der Webseite registrieren und die E-Mail bestätigen.
-2. In Supabase im **SQL Editor** ausführen:
-```sql
-update public.profiles set rolle = 'admin'
- where id = (select id from auth.users where email = 'deine@email.de');
-```
-3. Neu anmelden. Weitere Admins (z. B. Aiman) danach unter **Admin → Einstellungen → Benutzer & Rollen**.
+### 4. Admins
+Diese Adressen werden **automatisch Admin**, sobald sie sich auf der Webseite registrieren und die Bestätigungs-Mail anklicken:
+- `mohammed-babat@hotmail.com`
+- `aimantamroq1991@gmail.com`
+
+Die Admin-Rechte werden erst nach der Bestätigung vergeben. Ein Fremder, der sich mit einer dieser Adressen registriert, bekommt also keinen Zugriff.
+Weitere Admins: unter **Admin → Einstellungen → Benutzer & Rollen** oder per SQL `insert into public.admin_emails (email) values ('adresse@beispiel.de');`
 
 ### 5. Firmendaten eintragen
 **Admin → Einstellungen**: Daraus entstehen Impressum, Kontaktbereich, Angebote und Rechnungen.
