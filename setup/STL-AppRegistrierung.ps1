@@ -11,13 +11,13 @@
     Wiederholbar: Ist die App schon vorhanden, werden Umleitungs-URIs ergänzt.
 
 .PARAMETER RedirectUri
-    Adresse der Web-App, z. B. https://mohammedbabat.github.io/stl/
+    Adresse der Web-App, z. B. https://mohammedbabat.github.io/STL/
 
 .PARAMETER Users
     UPNs der Benutzer, die die App verwenden dürfen. Leer = alle Benutzer des Tenants.
 
 .EXAMPLE
-    .\STL-AppRegistrierung.ps1 -RedirectUri "https://mohammedbabat.github.io/stl/" -Users "mohammed@stltransport.de","aiman@stltransport.de"
+    .\STL-AppRegistrierung.ps1 -RedirectUri "https://mohammedbabat.github.io/STL/" -Users "mohammed@stltransport.de","aiman@stltransport.de"
 #>
 [CmdletBinding()]
 param(

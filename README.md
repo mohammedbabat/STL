@@ -37,11 +37,11 @@ Legt `https://<tenant>.sharepoint.com/sites/STL-Verwaltung` mit den Listen Kunde
 
 ### 3. GitHub Pages aktivieren
 Repository → **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, Ordner `/ (root)`.
-Adresse danach: `https://mohammedbabat.github.io/stl/`
+Adresse danach: `https://mohammedbabat.github.io/STL/`
 
 ### 4. App-Registrierung (Anmeldung)
 ```powershell
-.\setup\STL-AppRegistrierung.ps1 -RedirectUri "https://mohammedbabat.github.io/stl/" `
+.\setup\STL-AppRegistrierung.ps1 -RedirectUri "https://mohammedbabat.github.io/STL/" `
     -Users "mohammed@<domain>","aiman@<domain>"
 ```
 Gibt **Tenant-ID** und **Client-ID** aus. Nur die angegebenen Benutzer können sich anmelden.
