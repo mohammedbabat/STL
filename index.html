@@ -3,37 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>STL Verwaltung</title>
-<!-- Microsoft-Anmeldung (nur im SharePoint-Modus benötigt) -->
-<script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+<title>STL – Transporte & Umzüge</title>
+<meta name="description" content="Transporte, Möbeltransporte und kleine Umzüge mit 3,5-t-Transporter und Hebebühne. Anfrage online stellen, Angebot online annehmen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f4f6f9;--ink:#1d2430;--muted:#6b7585;--line:#e3e7ee;--pri:#0f5fa8;--pri-2:#e8f1fb;--ok:#1f8a4c;--ok-bg:#e6f5ec;--warn:#9a6412;--warn-bg:#fdf3e1;--bad:#c0392b;--bad-bg:#fbe9e7;--side:#132033;--acc:#e08a3c}
-*{box-sizing:border-box}
-body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-#app{display:flex;min-height:100vh}
-#sidebar{width:220px;flex-shrink:0;background:var(--side);color:#cfd8e6;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
-.brand{padding:20px 18px 16px;font-weight:700;font-size:20px;color:#fff;letter-spacing:.5px}
-.brand small{display:block;font-weight:400;font-size:12px;color:#8fa0b8;letter-spacing:0}
-nav button{display:block;width:100%;background:none;border:0;color:inherit;padding:11px 18px;text-align:left;font:inherit;cursor:pointer;border-left:3px solid transparent}
-nav button:hover{background:rgba(255,255,255,.06)}
-nav button.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:#4ea1f3}
-.side-foot{margin-top:auto;padding:14px 18px;font-size:12px;color:#8fa0b8}
-main{flex:1;min-width:0}
-#topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-#topbar h1{font-size:20px;margin:0}
-#userbox{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
-#spin{display:none;width:16px;height:16px;border:2px solid #cdd4df;border-top-color:var(--pri);border-radius:50%;animation:sp .8s linear infinite}
-body.busy #spin{display:inline-block}
-@keyframes sp{to{transform:rotate(360deg)}}
-#content{padding:24px 28px;max-width:1300px}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
-.card h3{margin:0 0 12px;font-size:15px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:18px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
-.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
-.kpi .v{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
-.kpi .s{font-size:12px;color:var(--muted)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+:root{--bg:#f4f6f9;--ink:#16202e;--muted:#5f6b7c;--line:#e2e7ee;--pri:#0f3d6e;--pri-l:#1b5fa6;--pri-2:#e8f0fa;--acc:#f28c28;--acc-d:#d9731a;--ok:#1f8a4c;--ok-bg:#e6f5ec;--warn:#9a6412;--warn-bg:#fdf3e1;--bad:#c0392b;--bad-bg:#fbe9e7;--side:#0f1e33}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip}
+h1,h2,h3,.brand{font-family:Barlow,"Segoe UI",system-ui,sans-serif}
+a{color:var(--pri-l)}
+.hidden{display:none!important}
+input,select,textarea{font:inherit;font-size:15px;padding:9px 11px;border:1px solid #c9d1dc;border-radius:7px;background:#fff;width:100%;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #b9d3f0;border-color:var(--pri-l)}
+textarea{min-height:80px;resize:vertical}
+.w-auto{width:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #c9d1dc;background:#fff;padding:9px 15px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap;color:var(--ink);text-decoration:none}
+.btn:hover{background:#f2f5f9}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-l)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.acc:hover{background:var(--acc-d)}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn.danger{color:var(--bad);border-color:#e9b8b2}
+.btn.ok{color:var(--ok);border-color:#a9d9bb}
+.btn.sm{padding:4px 10px;font-size:13px;font-weight:600}
+.btn.lg{padding:13px 22px;font-size:16px}
+.btn:disabled{opacity:.55;cursor:default}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;background:#eef1f5;color:#4a5566;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-warn{background:var(--warn-bg);color:var(--warn)}.b-bad{background:var(--bad-bg);color:var(--bad)}.b-pri{background:var(--pri-2);color:var(--pri-l)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.card h3{margin:0 0 12px;font-size:18px}
+.hint{font-size:13px;color:var(--muted);font-weight:400}
+.form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 16px}
+.full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
+label.chk{display:flex;align-items:flex-start;gap:10px;color:var(--ink);font-weight:500;font-size:14px;cursor:pointer}
+label.chk input{width:18px;height:18px;margin-top:2px;flex:none}
+.form-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -41,159 +52,269 @@ th{font-size:12px;color:var(--muted);text-transform:uppercase;font-weight:600;le
 tfoot td{font-weight:700;background:#fafbfc}
 td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 tbody tr:hover td{background:#fafcff}
+.actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .grow{flex:1}
-input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #cdd4df;border-radius:6px;background:#fff;width:100%;color:var(--ink)}
-input:focus,select:focus,textarea:focus{outline:2px solid #b9d6f3;border-color:var(--pri)}
-textarea{min-height:70px;resize:vertical}
-.w-auto{width:auto}
-.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #cdd4df;background:#fff;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap;color:var(--ink)}
-.btn:hover{background:#f3f5f8}
-.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
-.btn.pri:hover{filter:brightness(1.08)}
-.btn.danger{color:var(--bad);border-color:#e9b8b2}
-.btn.sm{padding:4px 9px;font-size:12.5px}
-.actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;background:#eef1f5;color:#4a5566;white-space:nowrap}
-.b-ok{background:var(--ok-bg);color:var(--ok)}.b-warn{background:var(--warn-bg);color:var(--warn)}.b-bad{background:var(--bad-bg);color:var(--bad)}.b-pri{background:var(--pri-2);color:var(--pri)}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
-.full{grid-column:1/-1}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
-label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:13px}
-label.chk input{width:auto}
-.hint{font-size:12px;color:var(--muted);font-weight:400}
-#modal{position:fixed;inset:0;background:rgba(15,25,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
-.hidden{display:none!important}
-.modal-box{background:#fff;border-radius:12px;width:100%;max-width:760px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-.modal-box.wide{max-width:1020px}
-.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
-.modal-head h2{margin:0;font-size:17px}
-.modal-head button{border:0;background:none;font-size:24px;cursor:pointer;color:var(--muted);line-height:1}
-#modal-body{padding:20px}
-.form-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
-#toast{position:fixed;bottom:20px;right:20px;max-width:420px;background:#1d2430;color:#fff;padding:12px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:60}
-#toast.show{opacity:1;transform:none}
-#toast.err{background:var(--bad)}
 .empty{padding:30px;text-align:center;color:var(--muted)}
+.callout{border-radius:10px;padding:14px 16px;margin-bottom:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.callout.info{background:var(--pri-2);color:var(--pri)}
+.callout.warn{background:var(--warn-bg);color:var(--warn)}
+.callout.okc{background:var(--ok-bg);color:var(--ok)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+dl.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 14px;margin:0}
+dl.kv dt{color:var(--muted)}dl.kv dd{margin:0}
+.fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.fotos img{width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#eef1f5}
+.progress{height:10px;background:#eef1f5;border-radius:6px;overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:var(--pri-l)}
+
+/* ===== Öffentliche Seite ===== */
+#demo-bar{background:#2b2f36;color:#fff;font-size:13px;padding:8px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#demo-bar .btn{padding:3px 10px;font-size:12px}
+.site-head{background:var(--pri);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.site-head .in{max-width:1180px;margin:0 auto;padding:12px max(4vw,16px);display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:Barlow,sans-serif;font-weight:800;font-size:24px;letter-spacing:.5px}
+.logo svg{flex:none}
+.logo small{display:block;font-size:11px;font-weight:600;letter-spacing:.4px;color:#bcd0e8;font-family:"Segoe UI",system-ui,sans-serif;margin-top:-3px}
+.site-nav{display:flex;gap:4px;margin-left:auto;align-items:center;flex-wrap:wrap}
+.site-nav a{color:#dbe7f5;text-decoration:none;padding:8px 10px;border-radius:6px;font-weight:600;font-size:14px}
+.site-nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+.hero{background:linear-gradient(160deg,var(--pri) 0%,#123f72 55%,#0b2c52 100%);color:#fff;overflow:hidden}
+.hero .in{max-width:1180px;margin:0 auto;padding:clamp(36px,6vw,80px) max(4vw,16px) clamp(40px,6vw,70px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:0 0 16px;text-wrap:balance}
+.hero h1 span{color:var(--acc)}
+.hero p{font-size:18px;color:#d5e2f2;margin:0 0 26px;max-width:34em}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero ul{list-style:none;padding:0;margin:26px 0 0;display:flex;gap:10px 22px;flex-wrap:wrap;color:#d5e2f2;font-size:14px}
+.hero ul li::before{content:"✓";color:var(--acc);font-weight:700;margin-right:7px}
+.hero svg{width:100%;height:auto;display:block}
+.band{padding:clamp(40px,6vw,72px) max(4vw,16px)}
+.band .in{max-width:1180px;margin:0 auto}
+.band h2{font-size:clamp(28px,3.4vw,38px);margin:0 0 8px;line-height:1.1}
+.band .lead{color:var(--muted);font-size:17px;margin:0 0 30px;max-width:40em}
+.band.white{background:#fff}
+.cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.svc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+.band.white .svc{background:var(--bg)}
+.svc .ic{width:46px;height:46px;border-radius:10px;background:var(--pri-2);display:grid;place-items:center;margin-bottom:12px}
+.svc h3{margin:0 0 6px;font-size:20px}
+.svc p{margin:0;color:var(--muted);font-size:14.5px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:st}
+.step{position:relative;padding:22px 22px 22px 74px;background:#fff;border-radius:12px;border:1px solid var(--line)}
+.step::before{counter-increment:st;content:counter(st);position:absolute;left:20px;top:20px;width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff;font:700 20px/40px Barlow,sans-serif;text-align:center}
+.step h3{margin:0 0 4px;font-size:19px}
+.step p{margin:0;color:var(--muted);font-size:14.5px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center}
+.contact-box{background:var(--pri);color:#fff;border-radius:14px;padding:28px}
+.contact-box h3{margin:0 0 12px;font-size:24px}
+.contact-box a{color:#fff}
+.contact-box .row{display:flex;gap:10px;margin:8px 0;font-size:16px}
+.site-foot{background:#0b1a2d;color:#9fb1c8;font-size:14px}
+.site-foot .in{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px);display:flex;gap:14px 24px;flex-wrap:wrap;align-items:center}
+.site-foot a{color:#c9d7e8;text-decoration:none}
+.site-foot a:hover{color:#fff}
+.page{max-width:1080px;margin:0 auto;padding:30px max(4vw,16px) 60px}
+.page.narrow{max-width:520px}
+.page h1{font-size:clamp(28px,3.5vw,36px);margin:0 0 18px;line-height:1.1}
+.auth{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px}
+.auth .f{margin-bottom:14px}
+.auth .btn.pri{width:100%;padding:12px}
+.auth .alt{margin-top:16px;text-align:center;font-size:14px;color:var(--muted)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:22px;overflow-x:auto}
+.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tabs a.on{color:var(--pri);border-bottom-color:var(--acc)}
+.tabs .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;text-align:center;margin-left:6px}
+.req{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.req h4{margin:0;font-size:16px}
+.req .meta{color:var(--muted);font-size:13.5px}
+.legal h2{font-size:20px;margin:24px 0 6px}
+.legal p,.legal li{color:#333}
+
+/* ===== Admin ===== */
+#adminshell{display:flex;min-height:100vh}
+#sidebar{width:230px;flex:none;background:var(--side);color:#cfd8e6;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+#sidebar .logo{padding:18px 18px 14px;font-size:22px}
+#sidebar nav a{display:flex;justify-content:space-between;align-items:center;color:inherit;padding:10px 18px;text-decoration:none;border-left:3px solid transparent;font-size:14.5px}
+#sidebar nav a:hover{background:rgba(255,255,255,.06)}
+#sidebar nav a.on{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--acc)}
+#sidebar nav .cnt{background:var(--acc);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:700}
+.side-foot{margin-top:auto;padding:14px 18px;font-size:12.5px;color:#8fa0b8;display:flex;flex-direction:column;gap:8px}
+.side-foot a{color:#c9d7e8}
+#admin-main{flex:1;min-width:0}
+#admin-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+#admin-top h1{font-size:22px;margin:0}
+#admin-content{padding:24px 28px;max-width:1320px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-size:23px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .pos-table td{padding:5px 6px}
 .pos-table input{padding:6px 8px}
 .totals{margin:12px 0 0 auto;width:300px;max-width:100%}
 .totals div{display:flex;justify-content:space-between;padding:4px 0;font-variant-numeric:tabular-nums}
 .totals .sum{font-weight:700;border-top:2px solid var(--ink);margin-top:4px;padding-top:6px}
-.progress{height:10px;background:#eef1f5;border-radius:6px;overflow:hidden;margin:8px 0}
-.progress>div{height:100%;background:var(--pri)}
-.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:6px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.pos{color:var(--ok)}.neg{color:var(--bad)}
-dl.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:0}
-dl.kv dt{color:var(--muted)}dl.kv dd{margin:0}
-#print-area{display:none}
-@media (max-width:860px){
- #app{flex-direction:column}
- #sidebar{width:100%;height:auto;position:static}
- .brand{padding:12px 16px}
- nav{display:flex;overflow-x:auto}
- nav button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:10px 14px;width:auto}
- nav button.active{border-bottom-color:#4ea1f3}
- .side-foot{display:none}
- .grid2,.form-grid{grid-template-columns:1fr}
- #content{padding:16px}
- #topbar{padding:12px 16px}
-}
-/* ===== Druck: Rechnung / Angebot ===== */
-.doc{font:10pt/1.45 Arial,Helvetica,sans-serif;color:#000}
+#spin{display:none;width:16px;height:16px;border:2px solid #cdd4df;border-top-color:var(--pri-l);border-radius:50%;animation:sp .8s linear infinite}
+body.busy #spin{display:inline-block}
+body.busy{cursor:progress}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== Modal & Toast ===== */
+#modal{position:fixed;inset:0;background:rgba(10,20,35,.5);display:flex;align-items:flex-start;justify-content:center;padding:36px 14px;overflow:auto;z-index:50}
+.modal-box{background:#fff;border-radius:14px;width:100%;max-width:760px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-box.wide{max-width:1020px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h2{margin:0;font-size:20px}
+.modal-head button{border:0;background:none;font-size:26px;cursor:pointer;color:var(--muted);line-height:1;padding:0 4px}
+#modal-body{padding:20px}
+#toast{position:fixed;bottom:20px;right:20px;left:auto;max-width:440px;background:#16202e;color:#fff;padding:12px 16px;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:70}
+#toast.show{opacity:1;transform:none}
+#toast.err{background:var(--bad)}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:80;cursor:zoom-out;padding:20px}
+#lightbox img{max-width:100%;max-height:100%;border-radius:6px}
+
+/* ===== Dokument (Rechnung/Angebot) ===== */
+.doc{font:10pt/1.45 Arial,Helvetica,sans-serif;color:#000;background:#fff}
+.doc-preview{border:1px solid var(--line);border-radius:8px;padding:28px 32px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.06);overflow-x:auto}
 .doc-head{text-align:right;font-size:9pt;color:#333}
-.doc-name{font-size:17pt;font-weight:700;color:#0f5fa8;margin-bottom:3px}
-.doc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-top:10mm}
-.doc-addr{width:85mm;min-height:38mm}
+.doc-name{font-size:17pt;font-weight:700;color:#0f3d6e;margin-bottom:3px}
+.doc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-top:10mm}
+.doc-addr{width:85mm;max-width:55%;min-height:36mm}
 .doc-sender{font-size:7.5pt;text-decoration:underline;color:#444;margin-bottom:3mm}
 .doc-meta{width:auto;border-collapse:collapse}
 .doc-meta td{padding:1px 0 1px 12px;border:0;font-size:9.5pt}
 .doc-meta td:first-child{color:#444}
-.doc h1{font-size:15pt;margin:8mm 0 4mm}
+.doc h1{font-size:15pt;margin:8mm 0 4mm;font-family:Arial,Helvetica,sans-serif}
 .doc table.items{width:100%;border-collapse:collapse;margin:4mm 0}
 .doc table.items th{background:none;color:#000;font-size:9pt;text-transform:none;letter-spacing:0;border-bottom:1px solid #000;padding:5px 6px}
 .doc table.items td{border-bottom:.5px solid #bbb;padding:6px}
-.doc .dtot{margin-left:auto;width:75mm}
+.doc .dtot{margin-left:auto;width:75mm;max-width:100%}
 .doc .dtot div{display:flex;justify-content:space-between;padding:2px 0}
 .doc .dtot .sum{font-weight:700;border-top:1px solid #000;margin-top:3px;padding-top:4px;font-size:11pt}
-.doc-foot{margin-top:14mm;border-top:1px solid #999;padding-top:3mm;display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;font-size:7.5pt;color:#333}
+.doc-foot{margin-top:14mm;border-top:1px solid #999;padding-top:3mm;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4mm;font-size:7.5pt;color:#333}
+#print-area{display:none}
+
+@media (max-width:900px){
+ .hero .in,.split{grid-template-columns:minmax(0,1fr)}
+ .hero svg{max-width:520px;margin:0 auto}
+ .cards4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .steps{grid-template-columns:minmax(0,1fr)}
+ #adminshell{flex-direction:column}
+ #sidebar{width:100%;height:auto;position:static}
+ #sidebar nav{display:flex;overflow-x:auto}
+ #sidebar nav a{white-space:nowrap;border-left:0;border-bottom:3px solid transparent;gap:6px}
+ #sidebar nav a.on{border-bottom-color:var(--acc)}
+ .side-foot{display:none}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+ #admin-content{padding:16px}
+ #admin-top{padding:12px 16px;position:static}
+}
+@media (max-width:600px){
+ .cards4,.form-grid{grid-template-columns:minmax(0,1fr)}
+ .site-head .in{flex-wrap:wrap;gap:8px}
+ .site-nav{margin-left:0;width:100%}
+ .site-nav a{padding:6px 8px;font-size:13px}
+ .site-nav .hide-sm{display:none}
+ .req{grid-template-columns:minmax(0,1fr)}
+ dl.kv{grid-template-columns:minmax(0,1fr)}
+ dl.kv dt{margin-top:6px}
+ #toast{left:12px;right:12px}
+ .doc-preview{padding:16px}
+}
 @media print{
  @page{size:A4;margin:14mm 18mm 16mm 22mm}
  body{background:#fff}
- #app,#modal,#toast{display:none!important}
+ #app,#modal,#toast,#lightbox{display:none!important}
  #print-area{display:block!important}
 }
 </style>
 </head>
 <body>
 <div id="app">
-  <aside id="sidebar">
-    <div class="brand">STL<small>Verwaltung</small></div>
-    <nav>
-      <button data-page="dashboard">Dashboard</button>
-      <button data-page="auftraege">Aufträge</button>
-      <button data-page="kunden">Kunden</button>
-      <button data-page="angebote">Angebote</button>
-      <button data-page="rechnungen">Rechnungen</button>
-      <button data-page="ausgaben">Ausgaben</button>
-      <button data-page="admin">Admin</button>
-    </nav>
-    <div class="side-foot" id="side-foot"></div>
-  </aside>
-  <main>
-    <header id="topbar"><h1 id="page-title">STL</h1><div id="userbox"><span id="spin"></span><span id="userinfo"></span></div></header>
-    <section id="content"><div class="empty">Wird geladen …</div></section>
-  </main>
+  <div id="demo-bar" class="hidden">Demo-Modus – Daten nur in diesem Browser.
+    <button class="btn sm" onclick="demoLogin('kunde')">Als Kunde testen</button>
+    <button class="btn sm" onclick="demoLogin('admin')">Als Admin testen</button>
+    <button class="btn sm" onclick="demoReset()">Demo zurücksetzen</button></div>
+
+  <!-- Öffentliche Seite + Kundenbereich -->
+  <div id="site">
+    <header class="site-head"><div class="in">
+      <a class="logo" href="#start" aria-label="Startseite"></a>
+      <nav class="site-nav" id="site-nav"></nav>
+    </div></header>
+    <main id="site-main"></main>
+    <footer class="site-foot"><div class="in" id="site-foot"></div></footer>
+  </div>
+
+  <!-- Admin-Bereich -->
+  <div id="adminshell" class="hidden">
+    <aside id="sidebar">
+      <a class="logo" href="#start" id="admin-logo"></a>
+      <nav id="admin-nav"></nav>
+      <div class="side-foot"><span id="admin-user"></span><a href="#start">Zur Webseite</a><a href="#" onclick="logout();return false">Abmelden</a></div>
+    </aside>
+    <div id="admin-main">
+      <header id="admin-top"><h1 id="admin-title"></h1><span id="spin"></span></header>
+      <section id="admin-content"></section>
+    </div>
+  </div>
 </div>
 <div id="modal" class="hidden"><div class="modal-box"><div class="modal-head"><h2 id="modal-title"></h2><button type="button" onclick="closeModal()" aria-label="Schließen">×</button></div><div id="modal-body"></div></div></div>
-<div id="toast"></div>
+<div id="lightbox" class="hidden" onclick="this.classList.add('hidden')"><img alt="Foto"></div>
+<div id="toast" role="status"></div>
 <div id="print-area"></div>
 
 <script>
 'use strict';
+const INITIAL_HASH=location.hash;
 /* =====================================================================
-   STL Verwaltung – Kunden, Aufträge, Angebote, Rechnungen, Ausgaben
-   Datenbank: SharePoint-Listen (über Microsoft Graph) oder Demo-Modus
-   (Daten nur im Browser). Einstellungen: Admin-Seite.
+   STL – Webseite, Kundenbereich und Verwaltung
+   Datenbank & Anmeldung: Supabase (siehe supabase/schema.sql)
+   Ohne Supabase-Zugangsdaten läuft die Seite im Demo-Modus.
    ===================================================================== */
 
-/* ---------- Konfiguration (kann hier fest eingetragen werden) ---------- */
-const DEFAULT_CONFIG = {
-  mode: 'demo',     // 'demo' oder 'sharepoint'
-  tenantId: '',     // Verzeichnis-ID (Mandanten-ID) aus Entra ID
-  clientId: '',     // Anwendungs-ID der App-Registrierung "STL Verwaltung Web-App"
-  siteUrl: ''       // z. B. https://firma.sharepoint.com/sites/STL-Verwaltung
+/* ---------- Konfiguration: Werte aus Supabase → Project Settings → API ---------- */
+const CONFIG = {
+  supabaseUrl: '',   // z. B. https://abcdefgh.supabase.co
+  supabaseKey: ''    // "anon public" bzw. "publishable" Key (darf öffentlich sein)
 };
-const GRAPH_SCOPES = ['Sites.ReadWrite.All', 'User.Read'];
 
-/* ---------- Datenmodell (identisch mit STL-SharePoint-Setup.ps1) ---------- */
-const LISTS = { kunden:'Kunden', auftraege:'Auftraege', angebote:'Angebote', rechnungen:'Rechnungen', ausgaben:'Ausgaben', einstellungen:'Einstellungen' };
-const SCHEMA = {
-  kunden:     { Title:'t', Ansprechpartner:'t', Strasse:'t', PLZ:'t', Ort:'t', Telefon:'t', Email:'t', Notizen:'t' },
-  auftraege:  { Title:'t', Datum:'d', KundeId:'n', Von:'t', Nach:'t', Km:'n', Preis:'n', Quelle:'t', Status:'t', Notizen:'t' },
-  angebote:   { Title:'t', KundeId:'n', Datum:'d', GueltigBis:'d', Status:'t', Positionen:'t', Steuersatz:'n', Netto:'n', Steuer:'n', Brutto:'n', Notizen:'t' },
-  rechnungen: { Title:'t', KundeId:'n', Datum:'d', Leistungsdatum:'d', Faellig:'d', Status:'t', Positionen:'t', Steuersatz:'n', Netto:'n', Steuer:'n', Brutto:'n', BezahltAm:'d', AngebotId:'n', AuftragId:'n', Notizen:'t' },
-  ausgaben:   { Title:'t', Datum:'d', Kategorie:'t', Betrag:'n', MwStSatz:'n', Zahlungsart:'t', Notizen:'t' },
-  einstellungen: { Title:'t', Wert:'t' }
-};
-const QUELLEN = ['Direkt','Maxmove','Check24','Empfehlung','Sonstige'];
+/* ---------- Auswahlwerte (identisch mit schema.sql) ---------- */
+const ANFRAGE_ARTEN = ['Möbeltransport','Umzug','Kleintransport','Gewerblicher Transport','Sonstiges'];
+const ANFRAGE_STATUS = ['Neu','In Bearbeitung','Angebot gesendet','Bestätigt','Erledigt','Abgelehnt','Storniert'];
+const QUELLEN = ['Webseite','Direkt','Maxmove','Check24','Empfehlung','Sonstige'];
 const AUFTRAG_STATUS = ['Anfrage','Geplant','Erledigt','Abgerechnet','Bezahlt','Storniert'];
 const ANGEBOT_STATUS = ['Entwurf','Gesendet','Angenommen','Abgelehnt'];
 const RECHNUNG_STATUS = ['Entwurf','Offen','Bezahlt','Storniert'];
 const AUSGABE_KAT = ['Kraftstoff','Versicherung','Kfz-Steuer','Reparatur & Wartung','Leasing/Finanzierung','Maut & Parken','Plattformgebühren','Telefon & Internet','Büro & Software','Werbung','Sonstiges'];
 const ZAHLUNGSARTEN = ['Überweisung','Karte','Bar','PayPal','Lastschrift'];
-const ENT_LABEL = { kunden:'Kunde', auftraege:'Auftrag', angebote:'Angebot', rechnungen:'Rechnung', ausgaben:'Ausgabe' };
+const ETAGEN = ['','Erdgeschoss','Keller','1. OG','2. OG','3. OG','4. OG','5. OG oder höher'];
+
+const COLS = {
+  kunden:    {name:'t',ansprechpartner:'t',strasse:'t',plz:'t',ort:'t',telefon:'t',email:'t',notizen:'t'},
+  anfragen:  {art:'t',wunschdatum:'d',flexibel:'b',von_adresse:'t',von_etage:'t',von_aufzug:'b',nach_adresse:'t',nach_etage:'t',nach_aufzug:'b',beschreibung:'t',fotos:'j',status:'t',admin_notiz:'t',kunde_id:'n'},
+  auftraege: {datum:'d',titel:'t',kunde_id:'n',anfrage_id:'n',von:'t',nach:'t',km:'n',preis:'n',quelle:'t',status:'t',notizen:'t'},
+  angebote:  {nummer:'t',kunde_id:'n',anfrage_id:'n',datum:'d',gueltig_bis:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',notizen:'t'},
+  rechnungen:{nummer:'t',kunde_id:'n',datum:'d',leistungsdatum:'d',faellig:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',bezahlt_am:'d',angebot_id:'n',auftrag_id:'n',notizen:'t'},
+  ausgaben:  {datum:'d',titel:'t',kategorie:'t',betrag:'n',mwst_satz:'n',zahlungsart:'t',notizen:'t'},
+  profiles:  {rolle:'t'}
+};
+const ENT_LABEL = {kunden:'Kunde',anfragen:'Anfrage',auftraege:'Auftrag',angebote:'Angebot',rechnungen:'Rechnung',ausgaben:'Ausgabe'};
 
 const DEFAULT_FIRMA = {
-  Firmenname:'STL', Inhaber:'', Strasse:'', PLZ:'', Ort:'', Telefon:'', Email:'', Webseite:'',
+  Firmenname:'STL', Untertitel:'Transporte & Umzüge', Inhaber:'', Strasse:'', PLZ:'', Ort:'', Telefon:'', Email:'', Webseite:'',
   Steuernummer:'', UstId:'', Bank:'', IBAN:'', BIC:'',
-  Kleinunternehmer:true, UstSatz:19, Umsatzgrenze:25000, Zahlungsziel:14, AngebotGueltig:30,
+  Einsatzgebiet:'ca. 150 km', Kleinunternehmer:true, UstSatz:19, Umsatzgrenze:25000, Zahlungsziel:14, AngebotGueltig:14,
   PraefixRechnung:'RE', PraefixAngebot:'AN',
   Rechnungseinleitung:'Für die erbrachten Leistungen erlaube ich mir, Folgendes in Rechnung zu stellen:',
   Rechnungstext:'Vielen Dank für Ihren Auftrag!',
   Angebotstext:'Vielen Dank für Ihre Anfrage. Gerne unterbreite ich Ihnen folgendes Angebot:'
 };
+
+const LOGO_SVG = `<svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="5" width="23" height="17" rx="2" fill="#fff"/><path d="M24 10h8l6 6v6H24z" fill="#f28c28"/><path d="M27 12h4.5l3.5 4h-8z" fill="#0f3d6e"/><circle cx="9" cy="24" r="4" fill="#0f3d6e" stroke="#fff" stroke-width="2"/><circle cx="31" cy="24" r="4" fill="#0f3d6e" stroke="#fff" stroke-width="2"/></svg>`;
 
 /* ---------- Hilfsfunktionen ---------- */
 const $ = s => document.querySelector(s);
@@ -203,13 +324,16 @@ const num = (n,d=2) => new Intl.NumberFormat('de-DE',{minimumFractionDigits:d,ma
 const pad = n => String(n).padStart(2,'0');
 const isoOf = dt => dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
 const todayISO = () => isoOf(new Date());
-const dDE = iso => iso ? iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4) : '';
+const dDE = iso => iso ? String(iso).slice(8,10)+'.'+String(iso).slice(5,7)+'.'+String(iso).slice(0,4) : '';
+const dtDE = ts => ts ? new Date(ts).toLocaleDateString('de-DE') : '';
 const addDays = (iso,n) => { const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return isoOf(d); };
 const yearOf = iso => iso ? Number(String(iso).slice(0,4)) : null;
 const monthOf = iso => iso ? Number(String(iso).slice(5,7))-1 : null;
 const sum = (arr,k) => arr.reduce((s,x) => s+(Number(x[k])||0), 0);
 const r2 = n => Math.round((Number(n)||0)*100)/100;
-const safeJSON = (s,fb) => { try { return s ? JSON.parse(s) : fb; } catch(e) { return fb; } };
+const same = (a,b) => a!=null && b!=null && a!=='' && b!=='' && String(a)===String(b);
+const safeJSON = (s,fb) => { try { return s ? JSON.parse(s) : fb; } catch(e){ return fb; } };
+const clone = o => JSON.parse(JSON.stringify(o));
 const opts = (list,sel) => list.map(o => `<option${String(o)===String(sel??'')?' selected':''}>${esc(o)}</option>`).join('');
 const MEM = {};
 const store = {
@@ -217,779 +341,1093 @@ const store = {
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){ MEM[k]=v; } },
   del(k){ try { localStorage.removeItem(k); } catch(e){ delete MEM[k]; } }
 };
+const BASE_URL = () => location.origin + location.pathname;
 function parseDE(s){ const m=String(s||'').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); return m ? m[3]+'-'+pad(m[2])+'-'+pad(m[1]) : null; }
-function normalize(ent,obj){
-  const out={}, sch=SCHEMA[ent];
-  for (const k in sch){
-    if (!(k in obj)) continue;
+function clean(t,obj){
+  const out={}, c=COLS[t]||{};
+  for (const k in obj){
+    if (!(k in c)) continue;
     let v=obj[k];
-    if (sch[k]==='n') v = (v===''||v==null||isNaN(Number(v))) ? null : Number(v);
-    else if (sch[k]==='d') v = v ? String(v).slice(0,10) : null;
-    else v = v==null ? '' : String(v);
+    if (c[k]==='n') v=(v===''||v==null||isNaN(Number(v))) ? null : Number(v);
+    else if (c[k]==='d') v=v ? String(v).slice(0,10) : null;
+    else if (c[k]==='b') v=!!v;
+    else if (c[k]==='t') v=v==null ? '' : String(v);
     out[k]=v;
   }
   return out;
 }
-
-/* ---------- Speicher: Demo (Browser) ---------- */
-class LocalBackend {
-  constructor(){ this.key='stl_demo_db'; this.db=safeJSON(store.get(this.key),null)||{seq:1}; }
-  label(){ return 'Demo-Modus'; }
-  save(){ store.set(this.key, JSON.stringify(this.db)); }
-  async init(){}
-  needsLogin(){ return false; }
-  userName(){ return ''; }
-  async load(ent){ return (this.db[ent]||[]).map(x => ({...x})); }
-  async create(ent,obj){ const item={...normalize(ent,obj), id:String(this.db.seq++)}; (this.db[ent]=this.db[ent]||[]).push(item); this.save(); return {...item}; }
-  async update(ent,id,obj){ const arr=this.db[ent]||[]; const i=arr.findIndex(x => x.id===id); if (i<0) throw new Error('Datensatz nicht gefunden'); arr[i]={...arr[i], ...normalize(ent,obj), id}; this.save(); return {...arr[i]}; }
-  async remove(ent,id){ this.db[ent]=(this.db[ent]||[]).filter(x => x.id!==id); this.save(); }
-  wipe(){ this.db={seq:1}; this.save(); }
+async function shrinkImage(file,max){
+  const url=URL.createObjectURL(file);
+  try {
+    const img=await new Promise((res,rej) => { const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+    const s=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return await new Promise(r => c.toBlob(r,'image/jpeg',.82));
+  } catch(e){ return file; }
+  finally { URL.revokeObjectURL(url); }
+}
+const blobToDataURL = b => new Promise(r => { const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(b); });
+function authMsg(e){
+  const m=String(e && e.message || e);
+  if (/invalid login/i.test(m)) return 'E-Mail oder Passwort ist falsch.';
+  if (/not confirmed/i.test(m)) return 'Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse (Link in der Bestätigungs-Mail).';
+  if (/already registered|already been registered/i.test(m)) return 'Diese E-Mail-Adresse ist bereits registriert. Bitte melden Sie sich an.';
+  if (/at least|password should/i.test(m)) return 'Das Passwort muss mindestens 8 Zeichen lang sein.';
+  if (/rate limit|too many/i.test(m)) return 'Zu viele Versuche. Bitte warten Sie einen Moment.';
+  if (/invalid email|valid email/i.test(m)) return 'Bitte eine gültige E-Mail-Adresse eingeben.';
+  return m;
 }
 
-/* ---------- Speicher: SharePoint über Microsoft Graph ---------- */
-class GraphBackend {
-  constructor(cfg){ this.cfg=cfg; this.siteId=null; this.account=null; this.pca=null; }
-  label(){ return 'SharePoint'; }
-  async init(){
-    if (!this.cfg.tenantId || !this.cfg.clientId || !this.cfg.siteUrl) throw new Error('Die SharePoint-Verbindung ist nicht vollständig eingerichtet (Tenant-ID, Client-ID und Site-URL).');
-    if (!window.msal) throw new Error('Die Microsoft-Anmeldebibliothek (MSAL) konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
-    this.pca = new msal.PublicClientApplication({
-      auth:{ clientId:this.cfg.clientId, authority:'https://login.microsoftonline.com/'+this.cfg.tenantId, redirectUri:location.origin+location.pathname },
-      cache:{ cacheLocation:'localStorage' }
-    });
-    await this.pca.initialize();
-    const res = await this.pca.handleRedirectPromise();
-    this.account = (res && res.account) || this.pca.getAllAccounts()[0] || null;
+/* =====================================================================
+   Datenzugriff: Supabase
+   ===================================================================== */
+class SupaBackend {
+  constructor(url,key){ this.isDemo=false; this.sb=window.supabase.createClient(url,key,{auth:{flowType:'implicit',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}}); }
+  async session(){
+    const {data}=await this.sb.auth.getSession(); const u=data.session && data.session.user; if (!u) return null;
+    const {data:p}=await this.sb.from('profiles').select('rolle').eq('id',u.id).maybeSingle();
+    return {id:u.id, email:u.email, rolle:(p && p.rolle)||'kunde'};
   }
-  needsLogin(){ return !this.account; }
-  async login(){ const r=await this.pca.loginPopup({scopes:GRAPH_SCOPES, prompt:'select_account'}); this.account=r.account; }
-  async logout(){ await this.pca.logoutPopup({account:this.account}); this.account=null; }
-  userName(){ return this.account ? (this.account.name || this.account.username) : ''; }
-  async token(){
-    try { return (await this.pca.acquireTokenSilent({scopes:GRAPH_SCOPES, account:this.account})).accessToken; }
-    catch(e){ return (await this.pca.acquireTokenPopup({scopes:GRAPH_SCOPES, account:this.account})).accessToken; }
-  }
-  async g(path,opt={}){
-    const url = path.startsWith('https://') ? path : 'https://graph.microsoft.com/v1.0'+path;
-    const res = await fetch(url,{ method:opt.method||'GET', headers:{ Authorization:'Bearer '+await this.token(), 'Content-Type':'application/json' }, body:opt.body ? JSON.stringify(opt.body) : undefined });
-    if (res.status===204) return null;
-    const txt = await res.text(); const data = safeJSON(txt,null);
-    if (!res.ok) throw new Error('Graph '+res.status+': '+((data && data.error && data.error.message) || txt));
-    return data;
-  }
-  async site(){
-    if (this.siteId) return this.siteId;
-    const u = new URL(this.cfg.siteUrl);
-    const s = await this.g('/sites/'+u.hostname+':'+u.pathname.replace(/\/+$/,''));
-    this.siteId = s.id; return this.siteId;
-  }
-  lp(ent){ return '/sites/'+this.siteId+'/lists/'+encodeURIComponent(LISTS[ent]); }
-  fromSP(ent,f,id){
-    const o={id:String(id)}, sch=SCHEMA[ent];
-    for (const k in sch){
-      const v=f[k];
-      if (sch[k]==='d') o[k] = v ? isoOf(new Date(v)) : '';
-      else if (sch[k]==='n') o[k] = (v==null||v==='') ? null : Number(v);
-      else o[k] = v==null ? '' : String(v);
+  onAuth(cb){ this.sb.auth.onAuthStateChange(ev => setTimeout(() => cb(ev),0)); }
+  async signIn(email,pw){ const {error}=await this.sb.auth.signInWithPassword({email,password:pw}); if (error) throw new Error(authMsg(error)); }
+  async signUp(email,pw,meta){ const {data,error}=await this.sb.auth.signUp({email,password:pw,options:{data:meta,emailRedirectTo:BASE_URL()}}); if (error) throw new Error(authMsg(error)); return {confirm:!data.session}; }
+  async signOut(){ await this.sb.auth.signOut(); }
+  async resetPassword(email){ const {error}=await this.sb.auth.resetPasswordForEmail(email,{redirectTo:BASE_URL()}); if (error) throw new Error(authMsg(error)); }
+  async updatePassword(pw){ const {error}=await this.sb.auth.updateUser({password:pw}); if (error) throw new Error(authMsg(error)); }
+  async list(t){
+    const out=[], step=1000; let from=0;
+    for (;;){
+      const {data,error}=await this.sb.from(t).select('*').order('id').range(from,from+step-1);
+      if (error) throw new Error(error.message);
+      out.push(...data); if (data.length<step) break; from+=step;
     }
-    return o;
-  }
-  toSP(ent,obj,forCreate){
-    const n=normalize(ent,obj), f={};
-    for (const k in n){
-      let v=n[k];
-      if (SCHEMA[ent][k]==='d') v = v ? v+'T12:00:00Z' : null;
-      if (forCreate && (v===null || v==='')) continue;
-      f[k]=v;
-    }
-    return f;
-  }
-  async load(ent){
-    await this.site();
-    let url = this.lp(ent)+'/items?$expand=fields&$top=500'; const out=[];
-    while (url){ const d=await this.g(url); d.value.forEach(it => out.push(this.fromSP(ent,it.fields,it.id))); url=d['@odata.nextLink']||null; }
     return out;
   }
-  async create(ent,obj){ await this.site(); const it=await this.g(this.lp(ent)+'/items',{method:'POST', body:{fields:this.toSP(ent,obj,true)}}); return this.fromSP(ent,it.fields,it.id); }
-  async update(ent,id,obj){ await this.site(); const f=await this.g(this.lp(ent)+'/items/'+id+'/fields',{method:'PATCH', body:this.toSP(ent,obj,false)}); return this.fromSP(ent,f,id); }
-  async remove(ent,id){ await this.site(); await this.g(this.lp(ent)+'/items/'+id,{method:'DELETE'}); }
+  async insert(t,obj){ const {data,error}=await this.sb.from(t).insert(clean(t,obj)).select().single(); if (error) throw new Error(error.message); return data; }
+  async update(t,id,obj){ const {data,error}=await this.sb.from(t).update(clean(t,obj)).eq('id',id).select().single(); if (error) throw new Error(error.message); return data; }
+  async remove(t,id){ const {error}=await this.sb.from(t).delete().eq('id',id); if (error) throw new Error(error.message); }
+  async rpc(name,args){ const {error}=await this.sb.rpc(name,args); if (error) throw new Error(error.message); }
+  async uploadFoto(blob){
+    const {data:{user}}=await this.sb.auth.getUser();
+    const path=user.id+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.jpg';
+    const {error}=await this.sb.storage.from('fotos').upload(path,blob,{contentType:blob.type||'image/jpeg'});
+    if (error) throw new Error('Foto-Upload: '+error.message);
+    return path;
+  }
+  async fotoUrl(path){ const {data}=await this.sb.storage.from('fotos').createSignedUrl(path,3600); return data ? data.signedUrl : ''; }
+  async getFirma(){ const {data}=await this.sb.from('einstellungen').select('wert').eq('schluessel','firma').maybeSingle(); return (data && data.wert)||{}; }
+  async saveFirma(f){ const {error}=await this.sb.from('einstellungen').upsert({schluessel:'firma',wert:f}); if (error) throw new Error(error.message); }
 }
 
-/* ---------- Zustand ---------- */
-let CONFIG = {...DEFAULT_CONFIG, ...safeJSON(store.get('stl_config'),{})};
-let backend = null;
-const DB = { kunden:[], auftraege:[], angebote:[], rechnungen:[], ausgaben:[] };
-let FIRMA = {...DEFAULT_FIRMA};
-let firmaItemId = null;
-let currentPage = 'dashboard';
-let dashYear = new Date().getFullYear();
-let EDIT = null;
-const FILTER = {
-  auftraege:{q:'',status:''}, kunden:{q:''}, angebote:{q:'',status:''},
-  rechnungen:{q:'',status:''}, ausgaben:{q:'',year:String(new Date().getFullYear()),kat:''}
-};
+/* =====================================================================
+   Datenzugriff: Demo (Browser-Speicher, gleiche Regeln wie Supabase)
+   ===================================================================== */
+class DemoBackend {
+  constructor(){ this.isDemo=true; this.key='stl_demo_v2'; this.db=safeJSON(store.get(this.key),null)||demoSeed(); this.save(); this.uid=store.get('stl_demo_uid'); this.cbs=[]; }
+  save(){ try { localStorage.setItem(this.key,JSON.stringify(this.db)); } catch(e){ MEM[this.key]=JSON.stringify(this.db); } }
+  rows(t){ return this.db[t]||(this.db[t]=[]); }
+  user(){ return this.db.users.find(u => u.id===this.uid)||null; }
+  myKid(){ const k=this.rows('kunden').find(k => k.user_id===this.uid); return k ? k.id : null; }
+  isAdmin(){ const u=this.user(); return !!u && u.rolle==='admin'; }
+  async session(){ const u=this.user(); return u ? {id:u.id,email:u.email,rolle:u.rolle} : null; }
+  onAuth(cb){ this.cbs.push(cb); }
+  emit(ev){ this.cbs.forEach(cb => setTimeout(() => cb(ev),0)); }
+  login(u){ this.uid=u.id; store.set('stl_demo_uid',u.id); this.emit('SIGNED_IN'); }
+  async signIn(email,pw){ const u=this.db.users.find(x => x.email.toLowerCase()===email.toLowerCase().trim() && x.pw===pw); if (!u) throw new Error('E-Mail oder Passwort ist falsch.'); this.login(u); }
+  async signUp(email,pw,meta){
+    email=email.trim().toLowerCase();
+    if (this.db.users.some(u => u.email===email)) throw new Error(authMsg('already registered'));
+    if (pw.length<8) throw new Error(authMsg('at least'));
+    const u={id:'u'+(this.db.seq++), email, pw, rolle:'kunde'}; this.db.users.push(u);
+    this.rows('kunden').push({id:this.db.seq++, user_id:u.id, name:meta.name, telefon:meta.telefon||'', email, ansprechpartner:'', strasse:'', plz:'', ort:'', notizen:'', created_at:new Date().toISOString()});
+    this.save(); this.login(u); return {confirm:false};
+  }
+  async signOut(){ this.uid=null; store.del('stl_demo_uid'); this.emit('SIGNED_OUT'); }
+  async resetPassword(){}
+  async updatePassword(pw){ const u=this.user(); if (!u) throw new Error('Nicht angemeldet'); u.pw=pw; this.save(); }
+  async list(t){
+    const u=this.user(); if (!u) return [];
+    if (t==='profiles') return this.isAdmin() ? this.db.users.map(x => ({id:x.id,rolle:x.rolle})) : [{id:u.id,rolle:u.rolle}];
+    let r=this.rows(t);
+    if (!this.isAdmin()){
+      const kid=this.myKid();
+      if (t==='kunden' || t==='anfragen') r=r.filter(x => x.user_id===u.id);
+      else if (t==='angebote' || t==='rechnungen') r=r.filter(x => x.kunde_id===kid && x.status!=='Entwurf');
+      else r=[];
+    }
+    return clone(r);
+  }
+  async insert(t,obj){
+    const u=this.user(); if (!u) throw new Error('Nicht angemeldet');
+    const row={...clean(t,obj), id:this.db.seq++, created_at:new Date().toISOString()};
+    if (t==='anfragen'){
+      row.user_id=u.id;
+      if (!this.isAdmin()){ row.kunde_id=this.myKid(); row.status='Neu'; row.admin_notiz=''; }
+    } else if (!this.isAdmin()) throw new Error('Keine Berechtigung');
+    this.rows(t).push(row); this.save(); return clone(row);
+  }
+  async update(t,id,obj){
+    if (t==='profiles'){ if (!this.isAdmin()) throw new Error('Keine Berechtigung'); const x=this.db.users.find(u => u.id===id); x.rolle=obj.rolle; this.save(); return {id,rolle:x.rolle}; }
+    const r=this.rows(t).find(x => same(x.id,id)); if (!r) throw new Error('Datensatz nicht gefunden');
+    if (!this.isAdmin() && !(t==='kunden' && r.user_id===this.uid)) throw new Error('Keine Berechtigung');
+    Object.assign(r,clean(t,obj)); this.save(); return clone(r);
+  }
+  async remove(t,id){ if (!this.isAdmin()) throw new Error('Keine Berechtigung'); this.db[t]=this.rows(t).filter(x => !same(x.id,id)); this.save(); }
+  async rpc(name,a){
+    if (name==='angebot_antworten'){
+      const x=this.rows('angebote').find(r => same(r.id,a.p_id));
+      if (!x || x.kunde_id!==this.myKid()) throw new Error('Angebot nicht gefunden');
+      if (x.status!=='Gesendet') throw new Error('Dieses Angebot wurde bereits beantwortet');
+      if (x.gueltig_bis && x.gueltig_bis<todayISO()) throw new Error('Dieses Angebot ist abgelaufen');
+      x.status=a.p_annehmen?'Angenommen':'Abgelehnt'; x.beantwortet_am=new Date().toISOString();
+      const an=this.rows('anfragen').find(r => same(r.id,x.anfrage_id)); if (an) an.status=a.p_annehmen?'Bestätigt':'Abgelehnt';
+    } else if (name==='anfrage_stornieren'){
+      const x=this.rows('anfragen').find(r => same(r.id,a.p_id));
+      if (!x || x.user_id!==this.uid || !['Neu','In Bearbeitung','Angebot gesendet'].includes(x.status)) throw new Error('Anfrage kann nicht mehr storniert werden');
+      x.status='Storniert';
+    }
+    this.save();
+  }
+  async uploadFoto(blob){
+    const small=await shrinkImage(blob,700);
+    const path=this.uid+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.jpg';
+    (this.db.fotos=this.db.fotos||{})[path]=await blobToDataURL(small); this.save(); return path;
+  }
+  async fotoUrl(path){ return (this.db.fotos||{})[path]||''; }
+  async getFirma(){ return clone(this.db.firma||{}); }
+  async saveFirma(f){ if (!this.isAdmin()) throw new Error('Keine Berechtigung'); this.db.firma=clone(f); this.save(); }
+}
+function demoSeed(){
+  const t=todayISO(), y=t.slice(0,4), d=n => addDays(t,n), now=new Date().toISOString();
+  const pos = (b,m,e,p) => [{beschreibung:b,menge:m,einheit:e,preis:p}];
+  return {
+    seq:100,
+    users:[{id:'u-admin',email:'admin@demo.de',pw:'demo1234',rolle:'admin'},{id:'u-kunde',email:'kunde@demo.de',pw:'demo1234',rolle:'kunde'}],
+    firma:{Firmenname:'STL',Untertitel:'Transporte & Umzüge',Inhaber:'Max Mustermann',Strasse:'Musterstraße 1',PLZ:'50000',Ort:'Musterstadt',Telefon:'0171 0000000',Email:'info@stl.example',Steuernummer:'000/000/00000',Bank:'Musterbank',IBAN:'DE00 0000 0000 0000 0000 00',BIC:'MUSTDEXX',Kleinunternehmer:true},
+    kunden:[
+      {id:1,user_id:'u-kunde',name:'Anna Schmidt',ansprechpartner:'',strasse:'Lindenweg 4',plz:'50667',ort:'Köln',telefon:'0171 2345678',email:'kunde@demo.de',notizen:'',created_at:now},
+      {id:2,user_id:null,name:'Möbelhaus Rheinland GmbH',ansprechpartner:'Frau Schneider',strasse:'Industriestr. 12',plz:'50126',ort:'Bergheim',telefon:'02271 123456',email:'info@moebel.example',notizen:'Stammkunde',created_at:now},
+      {id:3,user_id:'u-admin',name:'Admin (Demo)',ansprechpartner:'',strasse:'',plz:'',ort:'',telefon:'',email:'admin@demo.de',notizen:'',created_at:now}
+    ],
+    anfragen:[
+      {id:10,kunde_id:1,user_id:'u-kunde',art:'Möbeltransport',wunschdatum:d(6),flexibel:true,von_adresse:'IKEA Köln-Godorf',von_etage:'Erdgeschoss',von_aufzug:false,nach_adresse:'Lindenweg 4, 50667 Köln',nach_etage:'3. OG',nach_aufzug:false,beschreibung:'Kleiderschrank PAX (zerlegt, 6 Pakete) und eine Kommode.',fotos:[],status:'Angebot gesendet',admin_notiz:'',created_at:now},
+      {id:11,kunde_id:1,user_id:'u-kunde',art:'Kleintransport',wunschdatum:d(14),flexibel:false,von_adresse:'Lindenweg 4, 50667 Köln',von_etage:'3. OG',von_aufzug:false,nach_adresse:'Wertstoffhof Köln-Ehrenfeld',nach_etage:'',nach_aufzug:false,beschreibung:'Alte Waschmaschine abholen.',fotos:[],status:'Neu',admin_notiz:'',created_at:now}
+    ],
+    auftraege:[
+      {id:20,datum:d(-40),titel:'Sofa-Lieferung',kunde_id:2,anfrage_id:null,von:'Bergheim',nach:'Kerpen',km:24,preis:120,quelle:'Direkt',status:'Abgerechnet',notizen:''},
+      {id:21,datum:d(-25),titel:'Maxmove: Waschmaschine',kunde_id:null,anfrage_id:null,von:'Köln-Ehrenfeld',nach:'Pulheim',km:18,preis:65,quelle:'Maxmove',status:'Bezahlt',notizen:''},
+      {id:22,datum:d(-12),titel:'Maxmove: Küchenmöbel',kunde_id:null,anfrage_id:null,von:'Frechen',nach:'Hürth',km:15,preis:85,quelle:'Maxmove',status:'Bezahlt',notizen:''},
+      {id:23,datum:d(3),titel:'Aktentransport',kunde_id:2,anfrage_id:null,von:'Bergheim',nach:'Düsseldorf',km:48,preis:190,quelle:'Direkt',status:'Geplant',notizen:''}
+    ],
+    angebote:[
+      {id:30,nummer:'AN-'+y+'-0001',kunde_id:1,anfrage_id:10,datum:d(-1),gueltig_bis:d(13),status:'Gesendet',positionen:pos('Möbeltransport IKEA Köln-Godorf → Lindenweg 4, inkl. Tragen bis 3. OG',1,'Pauschal',149),steuersatz:0,netto:149,steuer:0,brutto:149,notizen:'',created_at:now}
+    ],
+    rechnungen:[
+      {id:40,nummer:'RE-'+y+'-0001',kunde_id:2,datum:d(-38),leistungsdatum:d(-40),faellig:d(-24),status:'Bezahlt',positionen:pos('Sofa-Lieferung Bergheim → Kerpen',1,'Pauschal',120),steuersatz:0,netto:120,steuer:0,brutto:120,bezahlt_am:d(-30),angebot_id:null,auftrag_id:20,notizen:'',created_at:now},
+      {id:41,nummer:'RE-'+y+'-0002',kunde_id:1,datum:d(-20),leistungsdatum:d(-21),faellig:d(-6),status:'Offen',positionen:pos('Transport Einzelmöbel',2,'Std.',55),steuersatz:0,netto:110,steuer:0,brutto:110,bezahlt_am:null,angebot_id:null,auftrag_id:null,notizen:'',created_at:now}
+    ],
+    ausgaben:[
+      {id:50,datum:d(-30),titel:'Diesel',kategorie:'Kraftstoff',betrag:92.4,mwst_satz:19,zahlungsart:'Karte',notizen:''},
+      {id:51,datum:d(-10),titel:'Diesel',kategorie:'Kraftstoff',betrag:88.1,mwst_satz:19,zahlungsart:'Karte',notizen:''},
+      {id:52,datum:d(-15),titel:'Kfz-Versicherung (Monat)',kategorie:'Versicherung',betrag:96,mwst_satz:0,zahlungsart:'Lastschrift',notizen:''},
+      {id:53,datum:d(-20),titel:'Maxmove Provision',kategorie:'Plattformgebühren',betrag:22.5,mwst_satz:19,zahlungsart:'Überweisung',notizen:''}
+    ],
+    fotos:{}
+  };
+}
+async function demoLogin(rolle){
+  const u=backend.db.users.find(x => x.rolle===rolle);
+  backend.login(u);
+}
+function demoReset(){ if (!confirm('Alle Demo-Daten zurücksetzen?')) return; store.del('stl_demo_v2'); store.del('stl_demo_uid'); location.hash='#start'; location.reload(); }
 
-/* ---------- UI-Grundfunktionen ---------- */
+/* =====================================================================
+   Zustand & Grundfunktionen
+   ===================================================================== */
+let backend=null, USER=null, FIRMA={...DEFAULT_FIRMA}, MY=null, EDIT=null, FORM_EXTRA={}, AFTER_LOGIN=null;
+const DB = {kunden:[],anfragen:[],auftraege:[],angebote:[],rechnungen:[],ausgaben:[],profiles:[]};
+let dashYear=new Date().getFullYear();
+const FILTER = {anfragen:{q:'',status:'offen'}, auftraege:{q:'',status:''}, kunden:{q:''}, angebote:{q:'',status:''}, rechnungen:{q:'',status:''}, ausgaben:{q:'',year:String(new Date().getFullYear()),kat:''}};
+const isAdmin = () => !!USER && USER.rolle==='admin';
+
 let toastT;
-function toast(msg,err){ const t=$('#toast'); t.textContent=msg; t.className='show'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='', err?7000:2500); return false; }
+function toast(msg,err){ const t=$('#toast'); t.textContent=msg; t.className='show'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(() => t.className='', err?7000:3000); return false; }
 function busy(b){ document.body.classList.toggle('busy',!!b); }
 function showModal(title,html,wide){ $('#modal-title').textContent=title; $('#modal-body').innerHTML=html; $('.modal-box').classList.toggle('wide',!!wide); $('#modal').classList.remove('hidden'); }
-function closeModal(){ $('#modal').classList.add('hidden'); $('#modal-body').innerHTML=''; EDIT=null; }
-document.addEventListener('keydown', e => { if (e.key==='Escape' && !$('#modal').classList.contains('hidden')) closeModal(); });
-function kundeName(id){ const k=DB.kunden.find(x => x.id===String(id)); return k ? k.Title : '—'; }
-function badge(s){ const m={Bezahlt:'b-ok',Erledigt:'b-ok',Angenommen:'b-ok',Abgerechnet:'b-pri',Geplant:'b-pri',Gesendet:'b-pri',Offen:'b-warn',Anfrage:'b-warn','Überfällig':'b-bad',Storniert:'b-bad',Abgelehnt:'b-bad'}; return `<span class="badge ${m[s]||''}">${esc(s||'—')}</span>`; }
-function rStatus(r){ return (r.Status==='Offen' && r.Faellig && r.Faellig<todayISO()) ? 'Überfällig' : r.Status; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#modal-body').innerHTML=''; EDIT=null; FORM_EXTRA={}; }
+document.addEventListener('keydown', e => { if (e.key==='Escape'){ if (!$('#lightbox').classList.contains('hidden')) $('#lightbox').classList.add('hidden'); else if (!$('#modal').classList.contains('hidden')) closeModal(); } });
+function zoom(src){ $('#lightbox img').src=src; $('#lightbox').classList.remove('hidden'); }
+function kunde(id){ return DB.kunden.find(k => same(k.id,id))||null; }
+function kundeName(id){ const k=kunde(id); return k ? k.name : '—'; }
+const BADGE = {Bezahlt:'b-ok',Erledigt:'b-ok',Angenommen:'b-ok','Bestätigt':'b-ok',Abgerechnet:'b-pri',Geplant:'b-pri',Gesendet:'b-pri','Angebot gesendet':'b-pri','In Bearbeitung':'b-pri',Offen:'b-warn',Neu:'b-warn',Anfrage:'b-warn','Überfällig':'b-bad',Storniert:'b-bad',Abgelehnt:'b-bad',Abgelaufen:'b-bad'};
+const badge = s => `<span class="badge ${BADGE[s]||''}">${esc(s||'—')}</span>`;
+const rStatus = r => (r.status==='Offen' && r.faellig && r.faellig<todayISO()) ? 'Überfällig' : r.status;
+const aStatus = a => (a.status==='Gesendet' && a.gueltig_bis && a.gueltig_bis<todayISO()) ? 'Abgelaufen' : a.status;
 const empty = t => `<div class="empty">${esc(t)}</div>`;
-function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
-
-/* ---------- Navigation ---------- */
-const PAGES = {
-  dashboard:['Dashboard',()=>pageDashboard()], auftraege:['Aufträge',()=>pageAuftraege()], kunden:['Kunden',()=>pageKunden()],
-  angebote:['Angebote',()=>pageAngebote()], rechnungen:['Rechnungen',()=>pageRechnungen()], ausgaben:['Ausgaben',()=>pageAusgaben()], admin:['Admin',()=>pageAdmin()]
-};
-function go(p){
-  if (!PAGES[p]) p='dashboard';
-  currentPage=p;
-  try { if (location.hash!=='#'+p) history.replaceState(null,'','#'+p); } catch(e){}
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page===p));
-  $('#page-title').textContent=PAGES[p][0];
-  render();
+function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); },500); }
+async function renderFotos(el,paths){
+  if (!el) return;
+  if (!paths || !paths.length){ el.innerHTML='<span class="hint">Keine Fotos</span>'; return; }
+  const urls=await Promise.all(paths.map(p => backend.fotoUrl(p).catch(() => '')));
+  el.innerHTML=urls.filter(Boolean).map(u => `<img src="${esc(u)}" alt="Foto zur Anfrage" onclick="zoom(this.src)">`).join('') || '<span class="hint">Fotos nicht verfügbar</span>';
 }
-function render(){ $('#content').innerHTML=PAGES[currentPage][1](); window.scrollTo(0,0); }
-function setFilter(page,key,val){ FILTER[page][key]=val; const t=$('#tbl'); if (t) t.innerHTML=TABLES[page](); }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (backend && !backend.needsLogin()) go(b.dataset.page); });
-window.addEventListener('hashchange', () => { const p=location.hash.slice(1); if (p && p!==currentPage && backend && !backend.needsLogin()) go(p); });
 
-/* ---------- Daten laden / speichern ---------- */
-async function loadAll(){
+/* =====================================================================
+   Daten laden / speichern
+   ===================================================================== */
+async function loadData(){
   busy(true);
   try {
-    const ents=['kunden','auftraege','angebote','rechnungen','ausgaben'];
-    const res=await Promise.all([...ents.map(e => backend.load(e)), backend.load('einstellungen')]);
-    ents.forEach((e,i) => DB[e]=res[i]);
-    const s=res[5].find(x => x.Title==='Firma');
-    firmaItemId = s ? s.id : null;
-    FIRMA = {...DEFAULT_FIRMA, ...(s ? safeJSON(s.Wert,{}) : {})};
-  } finally { busy(false); }
+    const tabs=isAdmin() ? ['kunden','anfragen','auftraege','angebote','rechnungen','ausgaben','profiles'] : ['kunden','anfragen','angebote','rechnungen'];
+    const res=await Promise.all(tabs.map(t => backend.list(t)));
+    Object.keys(DB).forEach(k => DB[k]=[]);
+    tabs.forEach((t,i) => DB[t]=res[i]);
+    MY=DB.kunden.find(k => k.user_id===USER.id)||null;
+  } catch(e){ toast('Daten konnten nicht geladen werden: '+e.message,true); }
+  finally { busy(false); }
 }
-async function saveFirma(obj){
-  FIRMA={...FIRMA, ...obj};
-  const payload={Title:'Firma', Wert:JSON.stringify(FIRMA)};
-  if (firmaItemId) await backend.update('einstellungen',firmaItemId,payload);
-  else { const c=await backend.create('einstellungen',payload); firmaItemId=c.id; }
-}
-async function saveItem(ent,id,obj){
+async function saveItem(t,id,obj){
   busy(true);
   try {
-    if (id){
-      const u=await backend.update(ent,id,obj);
-      const i=DB[ent].findIndex(x => x.id===id);
-      DB[ent][i]={...DB[ent][i], ...u};
-      return DB[ent][i];
+    if (id!=null && id!==''){
+      const u=await backend.update(t,id,obj);
+      const i=DB[t].findIndex(x => same(x.id,id)); if (i>=0) DB[t][i]={...DB[t][i],...u}; return DB[t][i]||u;
     }
-    const c=await backend.create(ent,obj); DB[ent].push(c); return c;
+    const c=await backend.insert(t,obj); DB[t].push(c); return c;
   } catch(e){ toast('Fehler beim Speichern: '+e.message,true); return null; }
   finally { busy(false); }
 }
-async function deleteItem(ent,id){
-  const it=DB[ent].find(x => x.id===id); if (!it) return;
-  if (ent==='kunden'){
-    const used=['auftraege','angebote','rechnungen'].some(e => DB[e].some(x => String(x.KundeId)===id));
-    if (used) return toast('Dieser Kunde hat noch Aufträge, Angebote oder Rechnungen und kann nicht gelöscht werden.',true);
+async function deleteItem(t,id){
+  const it=DB[t].find(x => same(x.id,id)); if (!it) return;
+  if (t==='kunden'){
+    if (it.user_id) return toast('Kunden mit eigenem Konto können hier nicht gelöscht werden.',true);
+    if (['auftraege','angebote','rechnungen','anfragen'].some(e => DB[e].some(x => same(x.kunde_id,id)))) return toast('Dieser Kunde hat noch Anfragen, Aufträge, Angebote oder Rechnungen.',true);
   }
-  if (ent==='rechnungen' && it.Status!=='Entwurf') return toast('Ausgestellte Rechnungen dürfen nicht gelöscht werden – bitte stornieren.',true);
-  if (!confirm(`${ENT_LABEL[ent]} „${it.Title}" wirklich löschen?`)) return;
+  if (t==='rechnungen' && it.status!=='Entwurf') return toast('Ausgestellte Rechnungen dürfen nicht gelöscht werden – bitte stornieren.',true);
+  const label=it.nummer||it.titel||it.name||('#'+it.id);
+  if (!confirm(`${ENT_LABEL[t]} „${label}" wirklich löschen?`)) return;
   busy(true);
-  try { await backend.remove(ent,id); DB[ent]=DB[ent].filter(x => x.id!==id); render(); toast('Gelöscht.'); }
+  try { await backend.remove(t,id); DB[t]=DB[t].filter(x => !same(x.id,id)); route(); toast('Gelöscht.'); }
   catch(e){ toast('Fehler beim Löschen: '+e.message,true); }
   finally { busy(false); }
 }
 
-/* ---------- Formulare (Kunden, Aufträge, Ausgaben) ---------- */
-const FORMS = {
-  kunden:[
-    {k:'Title',l:'Name / Firma',req:1,full:1},
-    {k:'Ansprechpartner',l:'Ansprechpartner'},{k:'Telefon',l:'Telefon',t:'tel'},
-    {k:'Email',l:'E-Mail',t:'email'},{k:'Strasse',l:'Straße und Hausnummer'},
-    {k:'PLZ',l:'PLZ'},{k:'Ort',l:'Ort'},
-    {k:'Notizen',l:'Notizen',t:'textarea',full:1}
-  ],
-  auftraege:[
-    {k:'Datum',l:'Datum',t:'date',req:1},
-    {k:'Status',l:'Status',t:'select',o:AUFTRAG_STATUS,hint:'„Bezahlt" = Geld ohne eigene Rechnung erhalten (z. B. Maxmove-Auszahlung). „Abgerechnet" = Rechnung wurde erstellt.'},
-    {k:'Title',l:'Beschreibung',req:1,full:1,ph:'z. B. Umzug 2-Zimmer-Wohnung, Möbeltransport'},
-    {k:'KundeId',l:'Kunde',t:'kunde'},{k:'Quelle',l:'Quelle',t:'select',o:QUELLEN},
-    {k:'Von',l:'Von (Abholort)'},{k:'Nach',l:'Nach (Lieferort)'},
-    {k:'Km',l:'Kilometer',t:'number',step:'1'},{k:'Preis',l:'Preis (€)',t:'number'},
-    {k:'Notizen',l:'Notizen',t:'textarea',full:1}
-  ],
-  ausgaben:[
-    {k:'Datum',l:'Datum',t:'date',req:1},{k:'Kategorie',l:'Kategorie',t:'select',o:AUSGABE_KAT},
-    {k:'Title',l:'Beschreibung',req:1,full:1,ph:'z. B. Diesel Aral Bergheim'},
-    {k:'Betrag',l:'Betrag brutto (€)',t:'number',req:1},{k:'MwStSatz',l:'Enthaltene MwSt (%)',t:'select',o:['19','7','0']},
-    {k:'Zahlungsart',l:'Zahlungsart',t:'select',o:ZAHLUNGSARTEN},
-    {k:'Notizen',l:'Notizen / Belegnummer',t:'textarea',full:1}
-  ]
+/* =====================================================================
+   Router
+   ===================================================================== */
+const ROUTES = {
+  'start':{a:'pub',f:viewStart}, 'impressum':{a:'pub',f:viewImpressum}, 'datenschutz':{a:'pub',f:viewDatenschutz},
+  'login':{a:'pub',f:viewLogin}, 'registrieren':{a:'pub',f:viewRegister}, 'passwort':{a:'pub',f:viewForgot}, 'neues-passwort':{a:'user',f:viewNewPassword},
+  'konto':{a:'user',f:viewKonto}, 'anfrage':{a:'user',f:viewAnfrageNeu}, 'konto-angebote':{a:'user',f:viewKontoAngebote},
+  'konto-rechnungen':{a:'user',f:viewKontoRechnungen}, 'profil':{a:'user',f:viewProfil},
+  'admin':{a:'admin',t:'Dashboard',f:adminDashboard}, 'admin-anfragen':{a:'admin',t:'Anfragen',f:adminAnfragen},
+  'admin-auftraege':{a:'admin',t:'Aufträge',f:adminAuftraege}, 'admin-kunden':{a:'admin',t:'Kunden',f:adminKunden},
+  'admin-angebote':{a:'admin',t:'Angebote',f:adminAngebote}, 'admin-rechnungen':{a:'admin',t:'Rechnungen',f:adminRechnungen},
+  'admin-ausgaben':{a:'admin',t:'Ausgaben',f:adminAusgaben}, 'admin-einstellungen':{a:'admin',t:'Einstellungen',f:adminEinstellungen}
 };
-const DEFAULTS = {
-  kunden:()=>({}),
-  auftraege:()=>({Datum:todayISO(),Status:'Geplant',Quelle:'Direkt'}),
-  ausgaben:()=>({Datum:todayISO(),Kategorie:'Kraftstoff',MwStSatz:19,Zahlungsart:'Karte'})
-};
-function kundeSelect(id,v){
-  const ks=[...DB.kunden].sort((a,b) => a.Title.localeCompare(b.Title,'de'));
-  return `<select id="${id}"><option value="">— Kunde wählen —</option>${ks.map(k => `<option value="${k.id}"${String(v??'')===k.id?' selected':''}>${esc(k.Title)}</option>`).join('')}</select>`;
+let currentRoute='start';
+function go(r){ if (location.hash==='#'+r) route(); else location.hash='#'+r; }
+function route(){
+  const h=location.hash.slice(1);
+  if (/access_token=|refresh_token=|type=recovery/.test(h)) return;
+  if (/error_description=|error_code=/.test(h)){
+    const p=new URLSearchParams(h);
+    toast(/expired/i.test(p.get('error_code')||'') ? 'Der Link ist abgelaufen. Bitte fordern Sie einen neuen an.' : 'Fehler: '+(p.get('error_description')||'Link ungültig'),true);
+    history.replaceState(null,'',BASE_URL()+'#login'); return route();
+  }
+  let name=ROUTES[h] ? h : 'start';
+  const r=ROUTES[name];
+  if (r.a==='user' && !USER){ AFTER_LOGIN=name; return go('login'); }
+  if (r.a==='admin' && !isAdmin()){ if (!USER){ AFTER_LOGIN=name; return go('login'); } return go('konto'); }
+  if ((name==='login'||name==='registrieren') && USER) return go(isAdmin()?'admin':'konto');
+  if (name==='konto' && isAdmin()) return go('admin');
+  currentRoute=name;
+  if (r.a==='admin'){
+    $('#site').classList.add('hidden'); $('#adminshell').classList.remove('hidden');
+    $('#admin-title').textContent=r.t; renderAdminNav(); $('#admin-content').innerHTML=r.f();
+    document.title='Admin · '+r.t+' – '+FIRMA.Firmenname;
+  } else {
+    $('#adminshell').classList.add('hidden'); $('#site').classList.remove('hidden');
+    renderSiteChrome(); $('#site-main').innerHTML=r.f();
+    document.title=FIRMA.Firmenname+' – '+(FIRMA.Untertitel||'Transporte & Umzüge');
+  }
+  if (typeof r.after==='function') r.after();
+  AFTERS.forEach(fn => fn()); AFTERS.length=0;
+  window.scrollTo(0,0);
 }
+const AFTERS=[];
+function after(fn){ AFTERS.push(fn); }
+function rerender(){ const y=window.scrollY; route(); window.scrollTo(0,y); }
+
+/* =====================================================================
+   Öffentliche Seite
+   ===================================================================== */
+function renderSiteChrome(){
+  $('.site-head .logo').innerHTML=`${LOGO_SVG}<span>${esc(FIRMA.Firmenname)}<small>${esc(FIRMA.Untertitel||'')}</small></span>`;
+  const pub=`<a class="hide-sm" href="#start" onclick="scrollToSec('leistungen');return false">Leistungen</a><a class="hide-sm" href="#start" onclick="scrollToSec('ablauf');return false">Ablauf</a><a class="hide-sm" href="#start" onclick="scrollToSec('kontakt');return false">Kontakt</a>`;
+  let right;
+  if (!USER) right=`<a href="#login">Anmelden</a><a class="btn acc sm" href="#registrieren" style="color:#fff;padding:7px 14px">Registrieren</a>`;
+  else if (isAdmin()) right=`<a href="#admin">Admin-Bereich</a><a href="#" onclick="logout();return false">Abmelden</a>`;
+  else { const n=DB.angebote.filter(a => aStatus(a)==='Gesendet').length; right=`<a href="#konto">Mein Bereich${n?` <span class="badge" style="background:var(--acc);color:#fff">${n}</span>`:''}</a><a href="#" onclick="logout();return false">Abmelden</a>`; }
+  $('#site-nav').innerHTML=pub+right;
+  $('#site-foot').innerHTML=`<span>© ${new Date().getFullYear()} ${esc(FIRMA.Firmenname)}</span><span class="grow"></span><a href="#impressum">Impressum</a><a href="#datenschutz">Datenschutz</a>${USER?'':'<a href="#login">Kundenlogin</a>'}`;
+  $('#demo-bar').classList.toggle('hidden',!backend.isDemo);
+}
+function scrollToSec(id){ if (currentRoute!=='start'){ go('start'); setTimeout(() => { const e=document.getElementById(id); if (e) e.scrollIntoView(); },60); } else { const e=document.getElementById(id); if (e) e.scrollIntoView(); } }
+const ctaHref = () => USER ? (isAdmin()?'#admin-anfragen':'#anfrage') : '#registrieren';
+function heroSVG(){
+  return `<svg viewBox="0 0 560 380" role="img" aria-label="Transporter mit Hebebühne beim Verladen">
+  <defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e4f1"/></linearGradient>
+  <linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc3ea"/><stop offset="1" stop-color="#4f86bf"/></linearGradient></defs>
+  <ellipse cx="290" cy="330" rx="260" ry="20" fill="#06182d" opacity=".45"/>
+  <circle cx="470" cy="70" r="38" fill="#f28c28" opacity=".9"/>
+  <path d="M0 300 L560 300 L560 320 L0 320Z" fill="#0a2747"/>
+  <rect x="60" y="120" width="290" height="170" rx="10" fill="url(#gv)"/>
+  <rect x="60" y="270" width="290" height="20" fill="#c6d4e5"/>
+  <rect x="78" y="140" width="250" height="8" rx="4" fill="#f28c28"/>
+  <text x="90" y="200" font-family="Barlow,sans-serif" font-weight="800" font-size="46" fill="#0f3d6e">${esc((FIRMA.Firmenname||'STL').slice(0,8))}</text>
+  <text x="92" y="228" font-family="Segoe UI,sans-serif" font-weight="600" font-size="15" fill="#4a6385">${esc(FIRMA.Untertitel||'Transporte & Umzüge')}</text>
+  <path d="M350 160 h80 q14 0 24 12 l44 52 q8 10 8 22 v44 h-156z" fill="url(#gv)"/>
+  <path d="M362 176 h62 q8 0 14 7 l34 40 h-110z" fill="url(#gw)"/>
+  <rect x="350" y="270" width="156" height="20" fill="#c6d4e5"/>
+  <rect x="490" y="250" width="22" height="12" rx="3" fill="#f28c28"/>
+  <rect x="20" y="284" width="44" height="6" fill="#53667e"/>
+  <rect x="10" y="288" width="58" height="8" rx="2" fill="#7d8ea3"/>
+  <rect x="24" y="226" width="34" height="58" rx="3" fill="#b98b5e"/><rect x="24" y="226" width="34" height="10" fill="#a2774d"/>
+  <circle cx="130" cy="300" r="30" fill="#152a44"/><circle cx="130" cy="300" r="13" fill="#9fb1c8"/>
+  <circle cx="430" cy="300" r="30" fill="#152a44"/><circle cx="430" cy="300" r="13" fill="#9fb1c8"/>
+  <g fill="none" stroke="#f28c28" stroke-width="3" stroke-linecap="round"><path d="M22 214 v-14"/><path d="M60 214 v-14"/><path d="M14 206 l8-8 8 8"/><path d="M52 206 l8-8 8 8"/></g>
+  </svg>`;
+}
+const ICONS = {
+  moebel:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b5fa6" stroke-width="2" stroke-linecap="round"><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M5 17v3M19 17v3M6 9V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>',
+  umzug:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b5fa6" stroke-width="2" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11H3z"/><rect x="9" y="13" width="6" height="7"/></svg>',
+  klein:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b5fa6" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
+  gewerbe:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1b5fa6" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>'
+};
+function viewStart(){
+  const F=FIRMA;
+  const kontakt=[F.Telefon?`<div class="row"><b>Telefon</b><a href="tel:${esc(F.Telefon.replace(/\s/g,''))}">${esc(F.Telefon)}</a></div>`:'', F.Email?`<div class="row"><b>E-Mail</b><a href="mailto:${esc(F.Email)}">${esc(F.Email)}</a></div>`:'', (F.PLZ||F.Ort)?`<div class="row"><b>Standort</b><span>${esc([F.PLZ,F.Ort].filter(Boolean).join(' '))}</span></div>`:''].join('');
+  return `
+  <section class="hero"><div class="in">
+    <div>
+      <h1>Transporte & Umzüge – <span>schnell, sicher, fair.</span></h1>
+      <p>Mit unserem 3,5-t-Transporter mit Hebebühne bringen wir Möbel, Geräte und Umzugsgut sicher ans Ziel – im Umkreis von ${esc(F.Einsatzgebiet||'ca. 150 km')}. Anfrage online stellen, Angebot online annehmen.</p>
+      <div class="cta"><a class="btn acc lg" href="${ctaHref()}">Jetzt Anfrage stellen</a>${USER?'':'<a class="btn ghost lg" href="#login">Kundenlogin</a>'}</div>
+      <ul><li>Festpreis-Angebot vorab</li><li>Hebebühne für schwere Teile</li><li>Rechnung online abrufbar</li></ul>
+    </div>
+    <div>${heroSVG()}</div>
+  </div></section>
+  <section class="band" id="leistungen"><div class="in">
+    <h2>Leistungen</h2><p class="lead">Vom einzelnen Möbelstück bis zur kleinen Wohnung – Sie beschreiben, was transportiert werden soll, wir machen Ihnen ein Angebot.</p>
+    <div class="cards4">
+      <div class="svc"><div class="ic">${ICONS.moebel}</div><h3>Möbeltransport</h3><p>Abholung im Möbelhaus, Kleinanzeigen-Käufe, Einzelstücke – inklusive Tragen.</p></div>
+      <div class="svc"><div class="ic">${ICONS.umzug}</div><h3>Kleine Umzüge</h3><p>WG-Zimmer, Studentenwohnung, 1- bis 2-Zimmer-Wohnung oder Büroumzug.</p></div>
+      <div class="svc"><div class="ic">${ICONS.klein}</div><h3>Kleintransporte</h3><p>Waschmaschine, Kühlschrank, Pakete, Paletten und sperrige Gegenstände.</p></div>
+      <div class="svc"><div class="ic">${ICONS.gewerbe}</div><h3>Für Gewerbe</h3><p>Lieferungen und Transporte für Firmen, Händler und Handwerksbetriebe.</p></div>
+    </div></div></section>
+  <section class="band white" id="ablauf"><div class="in">
+    <h2>So einfach geht's</h2><p class="lead">Alles online – ohne Hin und Her am Telefon.</p>
+    <div class="steps">
+      <div class="step"><h3>Anfrage stellen</h3><p>Kostenloses Kundenkonto anlegen, Abhol- und Lieferadresse, Wunschtermin und Fotos angeben.</p></div>
+      <div class="step"><h3>Angebot erhalten</h3><p>Sie bekommen ein verbindliches Angebot in Ihrem Kundenbereich und nehmen es mit einem Klick an.</p></div>
+      <div class="step"><h3>Transport & Rechnung</h3><p>Wir transportieren zum vereinbarten Termin. Die Rechnung finden Sie danach als PDF in Ihrem Konto.</p></div>
+    </div>
+    <div style="margin-top:26px"><a class="btn pri lg" href="${ctaHref()}">Anfrage starten</a></div></div></section>
+  <section class="band" id="kontakt"><div class="in split">
+    <div><h2>Kontakt</h2><p class="lead" style="margin-bottom:18px">Fragen vorab? Rufen Sie an oder schreiben Sie uns. Für ein Angebot nutzen Sie am besten das Anfrageformular – so haben wir alle Angaben auf einen Blick.</p>
+      <a class="btn acc lg" href="${ctaHref()}">Zum Anfrageformular</a></div>
+    <div class="contact-box"><h3>${esc(F.Firmenname)}</h3>${F.Inhaber?`<div class="row">Inhaber: ${esc(F.Inhaber)}</div>`:''}${kontakt||'<div class="row">Kontaktdaten folgen in Kürze.</div>'}</div>
+  </div></section>`;
+}
+function viewImpressum(){
+  const F=FIRMA, fehlt=!F.Inhaber||!F.Strasse||!F.Ort;
+  return `<div class="page legal"><h1>Impressum</h1>
+  ${fehlt && isAdmin()?'<div class="callout warn">Impressum unvollständig – bitte unter Admin → Einstellungen Inhaber und Anschrift eintragen.</div>':''}
+  <h2>Angaben gemäß § 5 DDG</h2>
+  <p>${esc(F.Firmenname)}${F.Inhaber?'<br>Inhaber: '+esc(F.Inhaber):''}<br>${esc(F.Strasse)}<br>${esc([F.PLZ,F.Ort].filter(Boolean).join(' '))}</p>
+  <h2>Kontakt</h2><p>${F.Telefon?'Telefon: '+esc(F.Telefon)+'<br>':''}${F.Email?'E-Mail: '+esc(F.Email):''}</p>
+  ${F.UstId?`<h2>Umsatzsteuer-ID</h2><p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: ${esc(F.UstId)}</p>`:''}
+  <h2>Verbraucherstreitbeilegung</h2><p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p></div>`;
+}
+function viewDatenschutz(){
+  const F=FIRMA;
+  return `<div class="page legal"><h1>Datenschutzerklärung</h1>
+  ${isAdmin()?'<div class="callout warn">Mustertext – bitte vor Veröffentlichung rechtlich prüfen lassen und ggf. anpassen.</div>':''}
+  <h2>1. Verantwortlicher</h2><p>${esc(F.Firmenname)}${F.Inhaber?', Inhaber '+esc(F.Inhaber):''}, ${esc(F.Strasse)}, ${esc([F.PLZ,F.Ort].filter(Boolean).join(' '))}${F.Email?', E-Mail: '+esc(F.Email):''}</p>
+  <h2>2. Welche Daten wir verarbeiten</h2>
+  <ul><li><b>Kundenkonto:</b> Name, E-Mail-Adresse, Telefonnummer, Anschrift, Passwort (verschlüsselt gespeichert).</li>
+  <li><b>Anfragen:</b> Abhol- und Lieferadresse, Wunschtermin, Beschreibung und freiwillig hochgeladene Fotos.</li>
+  <li><b>Angebote und Rechnungen:</b> Leistungen, Preise, Zahlungsstatus.</li></ul>
+  <h2>3. Zweck und Rechtsgrundlage</h2><p>Die Verarbeitung erfolgt zur Bearbeitung Ihrer Anfrage, zur Erstellung von Angeboten und zur Durchführung und Abrechnung des Auftrags (Art. 6 Abs. 1 lit. b DSGVO) sowie zur Erfüllung gesetzlicher Aufbewahrungspflichten (Art. 6 Abs. 1 lit. c DSGVO).</p>
+  <h2>4. Dienstleister</h2><p>Die Webseite wird über GitHub Pages (GitHub Inc.) bereitgestellt. Kundenkonten und Daten werden bei Supabase (Supabase Inc.) gespeichert. Mit den Dienstleistern bestehen bzw. werden Verträge zur Auftragsverarbeitung geschlossen. Dabei kann eine Übermittlung in die USA stattfinden.</p>
+  <h2>5. Speicherdauer</h2><p>Kontodaten speichern wir, bis Sie Ihr Konto löschen lassen. Rechnungsrelevante Daten bewahren wir gemäß den gesetzlichen Fristen (bis zu 10 Jahre) auf.</p>
+  <h2>6. Ihre Rechte</h2><p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde. Wenden Sie sich dazu an die oben genannte Adresse.</p>
+  <h2>7. Cookies und Speicher</h2><p>Wir verwenden keine Tracking- oder Werbe-Cookies. Für die Anmeldung wird ein technisch notwendiger Eintrag im Browser-Speicher gesetzt.</p></div>`;
+}
+
+/* ---------- Anmeldung ---------- */
+function viewLogin(){
+  return `<div class="page narrow"><h1>Anmelden</h1><form class="auth" id="f-login">
+    <label class="f">E-Mail<input type="email" id="l-email" autocomplete="email" required></label>
+    <label class="f">Passwort<input type="password" id="l-pw" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">Anmelden</button>
+    <div class="alt"><a href="#passwort">Passwort vergessen?</a><br>Noch kein Konto? <a href="#registrieren">Jetzt registrieren</a></div>
+    ${backend.isDemo?'<div class="callout info" style="margin:16px 0 0">Demo: kunde@demo.de oder admin@demo.de, Passwort demo1234</div>':''}
+  </form></div>`;
+}
+ROUTES.login.after = () => { $('#f-login').onsubmit = async e => {
+  e.preventDefault(); busy(true);
+  try { await backend.signIn($('#l-email').value.trim(),$('#l-pw').value); }
+  catch(err){ toast(err.message,true); }
+  finally { busy(false); }
+}; };
+function viewRegister(){
+  return `<div class="page narrow"><h1>Kundenkonto anlegen</h1><form class="auth" id="f-reg">
+    <p class="hint" style="margin-top:0">Mit Ihrem Konto stellen Sie Anfragen, nehmen Angebote an und finden Ihre Rechnungen.</p>
+    <label class="f">Name oder Firma *<input id="r-name" autocomplete="name" required></label>
+    <label class="f">Telefon *<input type="tel" id="r-tel" autocomplete="tel" required></label>
+    <label class="f">E-Mail *<input type="email" id="r-email" autocomplete="email" required></label>
+    <label class="f">Passwort * <span class="hint">(mind. 8 Zeichen)</span><input type="password" id="r-pw" autocomplete="new-password" minlength="8" required></label>
+    <label class="chk" style="margin:4px 0 16px"><input type="checkbox" id="r-ds" required><span>Ich habe die <a href="#datenschutz" target="_blank">Datenschutzerklärung</a> gelesen und bin mit der Verarbeitung meiner Daten zur Bearbeitung meiner Anfragen einverstanden. *</span></label>
+    <button class="btn pri" type="submit">Konto anlegen</button>
+    <div class="alt">Schon registriert? <a href="#login">Anmelden</a></div>
+  </form></div>`;
+}
+ROUTES.registrieren.after = () => { $('#f-reg').onsubmit = async e => {
+  e.preventDefault(); busy(true);
+  try {
+    const r=await backend.signUp($('#r-email').value.trim(),$('#r-pw').value,{name:$('#r-name').value.trim(),telefon:$('#r-tel').value.trim()});
+    if (r.confirm) $('#site-main').innerHTML=`<div class="page narrow"><div class="auth"><h1>Fast geschafft!</h1><p>Wir haben Ihnen eine E-Mail an <b>${esc($('#r-email')?$('#r-email').value:'')}</b> geschickt. Bitte klicken Sie auf den Bestätigungslink – danach können Sie Ihre Anfrage stellen.</p><p class="hint">Keine E-Mail erhalten? Bitte auch im Spam-Ordner nachsehen.</p><a class="btn" href="#login">Zur Anmeldung</a></div></div>`;
+    else toast('Willkommen! Ihr Konto wurde angelegt.');
+  } catch(err){ toast(err.message,true); }
+  finally { busy(false); }
+}; };
+function viewForgot(){
+  return `<div class="page narrow"><h1>Passwort vergessen</h1><form class="auth" id="f-forgot">
+    <p class="hint" style="margin-top:0">Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Link zum Festlegen eines neuen Passworts.</p>
+    <label class="f">E-Mail<input type="email" id="fp-email" required></label>
+    <button class="btn pri" type="submit">Link senden</button><div class="alt"><a href="#login">Zurück zur Anmeldung</a></div></form></div>`;
+}
+ROUTES.passwort.after = () => { $('#f-forgot').onsubmit = async e => {
+  e.preventDefault(); busy(true);
+  try { await backend.resetPassword($('#fp-email').value.trim()); toast('Falls ein Konto existiert, ist der Link unterwegs. Bitte E-Mails prüfen.'); go('login'); }
+  catch(err){ toast(err.message,true); }
+  finally { busy(false); }
+}; };
+function viewNewPassword(){
+  return `<div class="page narrow"><h1>Neues Passwort</h1><form class="auth" id="f-newpw">
+    <label class="f">Neues Passwort (mind. 8 Zeichen)<input type="password" id="np1" minlength="8" autocomplete="new-password" required></label>
+    <label class="f">Wiederholen<input type="password" id="np2" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn pri" type="submit">Passwort speichern</button></form></div>`;
+}
+ROUTES['neues-passwort'].after = () => { $('#f-newpw').onsubmit = async e => {
+  e.preventDefault();
+  if ($('#np1').value!==$('#np2').value) return toast('Die Passwörter stimmen nicht überein.',true);
+  busy(true);
+  try { await backend.updatePassword($('#np1').value); toast('Passwort geändert.'); go(isAdmin()?'admin':'konto'); }
+  catch(err){ toast(err.message,true); }
+  finally { busy(false); }
+}; };
+async function logout(){ await backend.signOut(); }
+
+/* =====================================================================
+   Kundenbereich
+   ===================================================================== */
+function kundeTabs(active){
+  const n=DB.angebote.filter(a => aStatus(a)==='Gesendet').length;
+  const offen=DB.rechnungen.filter(r => r.status==='Offen').length;
+  const t=[['konto','Meine Anfragen',0],['anfrage','+ Neue Anfrage',0],['konto-angebote','Angebote',n],['konto-rechnungen','Rechnungen',offen],['profil','Meine Daten',0]];
+  return `<nav class="tabs">${t.map(([r,l,c]) => `<a href="#${r}" class="${r===active?'on':''}">${l}${c?`<span class="cnt">${c}</span>`:''}</a>`).join('')}</nav>`;
+}
+function viewKonto(){
+  const n=DB.angebote.filter(a => aStatus(a)==='Gesendet');
+  const list=[...DB.anfragen].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return `<div class="page"><h1>Hallo ${esc(MY?MY.name:'')}</h1>${kundeTabs('konto')}
+  ${n.length?`<div class="callout okc"><b>Sie haben ${n.length===1?'ein neues Angebot':n.length+' neue Angebote'}.</b><span class="grow"></span><a class="btn ok sm" href="#konto-angebote">Jetzt ansehen</a></div>`:''}
+  ${MY && (!MY.strasse||!MY.ort)?`<div class="callout info">Bitte ergänzen Sie Ihre Anschrift – sie wird für Angebote und Rechnungen benötigt.<span class="grow"></span><a class="btn sm" href="#profil">Daten ergänzen</a></div>`:''}
+  ${list.length ? list.map(reqCard).join('') : `<div class="card empty"><p>Sie haben noch keine Anfragen gestellt.</p><a class="btn acc" href="#anfrage">Erste Anfrage stellen</a></div>`}</div>`;
+}
+function reqCard(a){
+  const ang=DB.angebote.find(x => same(x.anfrage_id,a.id));
+  return `<div class="req"><div><h4>${esc(a.art)} · ${a.wunschdatum?dDE(a.wunschdatum):'Termin offen'}${a.flexibel?' <span class="hint">(flexibel)</span>':''}</h4>
+    <div class="meta">${esc(a.von_adresse)} → ${esc(a.nach_adresse)}</div><div class="meta">Gestellt am ${dtDE(a.created_at)}</div></div>
+    <div class="actions">${badge(a.status)}${ang && aStatus(ang)==='Gesendet'?`<a class="btn ok sm" href="#konto-angebote">Angebot ansehen</a>`:''}
+    <button class="btn sm" onclick="kundeAnfrageDetails(${a.id})">Details</button>
+    ${['Neu','In Bearbeitung','Angebot gesendet'].includes(a.status)?`<button class="btn sm danger" onclick="anfrageStornieren(${a.id})">Stornieren</button>`:''}</div></div>`;
+}
+function anfrageDetailsHTML(a){
+  const etage=(e,z) => [e,z?'mit Aufzug':(e && e!=='Erdgeschoss'?'ohne Aufzug':'')].filter(Boolean).join(', ');
+  return `<dl class="kv"><dt>Art</dt><dd>${esc(a.art)}</dd><dt>Wunschtermin</dt><dd>${a.wunschdatum?dDE(a.wunschdatum):'offen'}${a.flexibel?' (flexibel)':''}</dd>
+  <dt>Abholung</dt><dd>${esc(a.von_adresse)}${etage(a.von_etage,a.von_aufzug)?'<br><span class="hint">'+esc(etage(a.von_etage,a.von_aufzug))+'</span>':''}</dd>
+  <dt>Lieferung</dt><dd>${esc(a.nach_adresse)}${etage(a.nach_etage,a.nach_aufzug)?'<br><span class="hint">'+esc(etage(a.nach_etage,a.nach_aufzug))+'</span>':''}</dd>
+  <dt>Beschreibung</dt><dd style="white-space:pre-wrap">${esc(a.beschreibung)||'—'}</dd><dt>Status</dt><dd>${badge(a.status)}</dd><dt>Fotos</dt><dd><div class="fotos" id="fotos-${a.id}"><span class="hint">Lade …</span></div></dd></dl>`;
+}
+function kundeAnfrageDetails(id){
+  const a=DB.anfragen.find(x => same(x.id,id)); if (!a) return;
+  showModal('Anfrage vom '+dtDE(a.created_at),anfrageDetailsHTML(a));
+  renderFotos($('#fotos-'+a.id),a.fotos);
+}
+async function anfrageStornieren(id){
+  if (!confirm('Anfrage wirklich stornieren?')) return;
+  busy(true);
+  try { await backend.rpc('anfrage_stornieren',{p_id:id}); await loadData(); rerender(); toast('Anfrage storniert.'); }
+  catch(e){ toast(e.message,true); }
+  finally { busy(false); }
+}
+function viewAnfrageNeu(){
+  return `<div class="page"><h1>Neue Transportanfrage</h1>${kundeTabs('anfrage')}
+  <form class="card" id="f-anfrage"><div class="form-grid">
+    <label class="f">Was soll transportiert werden? *<select id="q-art">${opts(ANFRAGE_ARTEN,'Möbeltransport')}</select></label>
+    <label class="f">Wunschtermin<input type="date" id="q-datum" min="${todayISO()}"></label>
+    <label class="chk full"><input type="checkbox" id="q-flex"><span>Mein Termin ist flexibel (± einige Tage)</span></label>
+    <label class="f full">Abholadresse * <input id="q-von" placeholder="Straße Nr., PLZ Ort" required></label>
+    <label class="f">Etage Abholung<select id="q-von-etage">${opts(ETAGEN,'')}</select></label>
+    <label class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="q-von-aufzug"><span>Aufzug vorhanden</span></label>
+    <label class="f full">Lieferadresse * <input id="q-nach" placeholder="Straße Nr., PLZ Ort" required></label>
+    <label class="f">Etage Lieferung<select id="q-nach-etage">${opts(ETAGEN,'')}</select></label>
+    <label class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="q-nach-aufzug"><span>Aufzug vorhanden</span></label>
+    <label class="f full">Beschreibung * <textarea id="q-text" required placeholder="Was genau soll transportiert werden? z. B. 1 Sofa (3-Sitzer), 1 Kühlschrank, 10 Umzugskartons. Besonderheiten: enge Treppe, Halteverbot nötig …"></textarea></label>
+    <label class="f full">Fotos (optional, bis zu 6)<input type="file" id="q-fotos" accept="image/*" multiple><span class="hint">Fotos helfen uns, ein genaues Angebot zu machen.</span></label>
+    <div class="fotos full" id="q-preview"></div>
+  </div><div class="form-foot"><a class="btn" href="#konto">Abbrechen</a><button class="btn acc" type="submit" id="q-submit">Anfrage absenden</button></div></form></div>`;
+}
+ROUTES.anfrage.after = () => {
+  $('#q-fotos').onchange = e => {
+    const files=[...e.target.files].slice(0,6);
+    if (e.target.files.length>6) toast('Es werden nur die ersten 6 Fotos übernommen.');
+    $('#q-preview').innerHTML=files.map(f => `<img src="${URL.createObjectURL(f)}" alt="Vorschau">`).join('');
+  };
+  $('#f-anfrage').onsubmit = async e => {
+    e.preventDefault();
+    $('#q-submit').disabled=true; busy(true);
+    try {
+      const files=[...$('#q-fotos').files].slice(0,6), fotos=[];
+      for (const [i,f] of files.entries()){ toast(`Foto ${i+1} von ${files.length} wird hochgeladen …`); fotos.push(await backend.uploadFoto(await shrinkImage(f,1600))); }
+      const obj={art:$('#q-art').value, wunschdatum:$('#q-datum').value, flexibel:$('#q-flex').checked,
+        von_adresse:$('#q-von').value.trim(), von_etage:$('#q-von-etage').value, von_aufzug:$('#q-von-aufzug').checked,
+        nach_adresse:$('#q-nach').value.trim(), nach_etage:$('#q-nach-etage').value, nach_aufzug:$('#q-nach-aufzug').checked,
+        beschreibung:$('#q-text').value.trim(), fotos};
+      const c=await backend.insert('anfragen',obj); DB.anfragen.push(c);
+      go('konto'); toast('Vielen Dank! Ihre Anfrage ist eingegangen. Sie erhalten Ihr Angebot hier in Ihrem Kundenbereich.');
+    } catch(err){ toast('Anfrage konnte nicht gesendet werden: '+err.message,true); const b=$('#q-submit'); if (b) b.disabled=false; }
+    finally { busy(false); }
+  };
+};
+function viewKontoAngebote(){
+  const list=[...DB.angebote].sort((a,b) => String(b.datum).localeCompare(String(a.datum)));
+  return `<div class="page"><h1>Meine Angebote</h1>${kundeTabs('konto-angebote')}
+  ${list.length ? list.map(a => { const s=aStatus(a); return `<div class="req"><div><h4>Angebot ${esc(a.nummer)} · ${eur(a.brutto)}</h4>
+    <div class="meta">vom ${dDE(a.datum)}${a.gueltig_bis?' · gültig bis '+dDE(a.gueltig_bis):''}</div>
+    <div class="meta">${esc((a.positionen||[]).map(p => p.beschreibung).join(', '))}</div></div>
+    <div class="actions">${badge(s)}<button class="btn sm" onclick="docAnsehen('angebote',${a.id})">Ansehen</button>
+    ${s==='Gesendet'?`<button class="btn ok sm" onclick="angebotAntworten(${a.id},true)">Annehmen</button><button class="btn danger sm" onclick="angebotAntworten(${a.id},false)">Ablehnen</button>`:''}</div></div>`; }).join('')
+    : '<div class="card empty">Noch keine Angebote. Sobald wir Ihre Anfrage geprüft haben, finden Sie das Angebot hier.</div>'}</div>`;
+}
+async function angebotAntworten(id,ja){
+  const a=DB.angebote.find(x => same(x.id,id)); if (!a) return;
+  if (!confirm(ja ? `Angebot ${a.nummer} über ${eur(a.brutto)} verbindlich annehmen?` : `Angebot ${a.nummer} ablehnen?`)) return;
+  busy(true);
+  try { await backend.rpc('angebot_antworten',{p_id:id,p_annehmen:ja}); await loadData(); closeModal(); rerender(); toast(ja?'Vielen Dank! Das Angebot ist angenommen – wir melden uns zur Terminabstimmung.':'Angebot abgelehnt.'); }
+  catch(e){ toast(e.message,true); }
+  finally { busy(false); }
+}
+function viewKontoRechnungen(){
+  const list=[...DB.rechnungen].sort((a,b) => String(b.datum).localeCompare(String(a.datum)));
+  return `<div class="page"><h1>Meine Rechnungen</h1>${kundeTabs('konto-rechnungen')}
+  ${list.length ? list.map(r => `<div class="req"><div><h4>Rechnung ${esc(r.nummer)} · ${eur(r.brutto)}</h4>
+    <div class="meta">vom ${dDE(r.datum)}${r.status==='Offen'&&r.faellig?' · zahlbar bis '+dDE(r.faellig):''}${r.status==='Bezahlt'&&r.bezahlt_am?' · bezahlt am '+dDE(r.bezahlt_am):''}</div></div>
+    <div class="actions">${badge(rStatus(r))}<button class="btn sm" onclick="docAnsehen('rechnungen',${r.id})">Ansehen</button><button class="btn sm" onclick="printDoc('rechnungen',${r.id})">PDF</button></div></div>`).join('')
+    : '<div class="card empty">Noch keine Rechnungen vorhanden.</div>'}</div>`;
+}
+function docAnsehen(t,id){
+  const d=DB[t].find(x => same(x.id,id)); if (!d) return;
+  const ang=t==='angebote' && aStatus(d)==='Gesendet' && !isAdmin();
+  showModal((t==='angebote'?'Angebot ':'Rechnung ')+d.nummer,`<div class="doc-preview">${docHTML(t,d)}</div>
+   <div class="form-foot"><button class="btn" onclick="printDoc('${t}',${d.id})">Drucken / PDF</button>
+   ${ang?`<button class="btn danger" onclick="angebotAntworten(${d.id},false)">Ablehnen</button><button class="btn acc" onclick="angebotAntworten(${d.id},true)">Angebot annehmen</button>`:''}</div>`,true);
+}
+function viewProfil(){
+  const k=MY||{};
+  return `<div class="page"><h1>Meine Daten</h1>${kundeTabs('profil')}
+  <form class="card" id="f-profil"><h3>Kontaktdaten & Rechnungsanschrift</h3><div class="form-grid">
+    <label class="f">Name oder Firma *<input id="p-name" value="${esc(k.name)}" required></label>
+    <label class="f">Ansprechpartner<input id="p-ap" value="${esc(k.ansprechpartner)}"></label>
+    <label class="f full">Straße und Hausnummer<input id="p-str" value="${esc(k.strasse)}" autocomplete="street-address"></label>
+    <label class="f">PLZ<input id="p-plz" value="${esc(k.plz)}" autocomplete="postal-code"></label>
+    <label class="f">Ort<input id="p-ort" value="${esc(k.ort)}" autocomplete="address-level2"></label>
+    <label class="f">Telefon *<input id="p-tel" value="${esc(k.telefon)}" type="tel" required></label>
+    <label class="f">E-Mail<input value="${esc(USER.email)}" disabled></label>
+  </div><div class="form-foot"><button class="btn pri" type="submit">Speichern</button></div></form>
+  <form class="card" id="f-pw"><h3>Passwort ändern</h3><div class="form-grid">
+    <label class="f">Neues Passwort<input type="password" id="pw1" minlength="8" autocomplete="new-password" required></label>
+    <label class="f">Wiederholen<input type="password" id="pw2" minlength="8" autocomplete="new-password" required></label>
+  </div><div class="form-foot"><button class="btn" type="submit">Passwort ändern</button></div></form>
+  <p class="hint">Konto löschen? Schreiben Sie uns${FIRMA.Email?' an '+esc(FIRMA.Email):''} – wir löschen Ihre Daten, soweit keine gesetzlichen Aufbewahrungspflichten bestehen.</p></div>`;
+}
+ROUTES.profil.after = () => {
+  $('#f-profil').onsubmit = async e => {
+    e.preventDefault(); if (!MY) return toast('Kein Kundendatensatz gefunden.',true);
+    const r=await saveItem('kunden',MY.id,{name:$('#p-name').value.trim(),ansprechpartner:$('#p-ap').value.trim(),strasse:$('#p-str').value.trim(),plz:$('#p-plz').value.trim(),ort:$('#p-ort').value.trim(),telefon:$('#p-tel').value.trim()});
+    if (r){ MY=r; toast('Gespeichert.'); rerender(); }
+  };
+  $('#f-pw').onsubmit = async e => {
+    e.preventDefault(); if ($('#pw1').value!==$('#pw2').value) return toast('Die Passwörter stimmen nicht überein.',true);
+    busy(true); try { await backend.updatePassword($('#pw1').value); toast('Passwort geändert.'); e.target.reset(); } catch(err){ toast(err.message,true); } finally { busy(false); }
+  };
+};
+
+/* =====================================================================
+   Admin-Bereich
+   ===================================================================== */
+function renderAdminNav(){
+  $('#admin-logo').innerHTML=`${LOGO_SVG}<span>${esc(FIRMA.Firmenname)}<small>Verwaltung</small></span>`;
+  const neu=DB.anfragen.filter(a => a.status==='Neu').length, angen=DB.angebote.filter(a => a.status==='Angenommen' && !DB.auftraege.some(x => same(x.anfrage_id,a.anfrage_id)&&a.anfrage_id) && !DB.rechnungen.some(r => same(r.angebot_id,a.id))).length;
+  const items=[['admin','Dashboard',0],['admin-anfragen','Anfragen',neu],['admin-auftraege','Aufträge',0],['admin-kunden','Kunden',0],['admin-angebote','Angebote',angen],['admin-rechnungen','Rechnungen',0],['admin-ausgaben','Ausgaben',0],['admin-einstellungen','Einstellungen',0]];
+  $('#admin-nav').innerHTML=items.map(([r,l,c]) => `<a href="#${r}" class="${r===currentRoute?'on':''}"><span>${l}</span>${c?`<span class="cnt">${c}</span>`:''}</a>`).join('');
+  $('#admin-user').textContent=(backend.isDemo?'Demo · ':'')+USER.email;
+}
+function setFilter(page,key,val){ FILTER[page][key]=val; const t=$('#tbl'); if (t) t.innerHTML=TABLES[page](); }
+const adminIds = () => new Set(DB.profiles.filter(p => p.rolle==='admin').map(p => p.id));
+const kundenListe = () => { const a=adminIds(); return DB.kunden.filter(k => !k.user_id || !a.has(k.user_id)); };
+function kundeSelect(id,v){
+  const ks=[...kundenListe()].sort((a,b) => a.name.localeCompare(b.name,'de'));
+  return `<select id="${id}"><option value="">— Kunde wählen —</option>${ks.map(k => `<option value="${k.id}"${same(v,k.id)?' selected':''}>${esc(k.name)}${k.ort?' ('+esc(k.ort)+')':''}</option>`).join('')}</select>`;
+}
+
+/* ---------- Generische Formulare ---------- */
+const FORMS = {
+  kunden:[{k:'name',l:'Name / Firma',req:1,full:1},{k:'ansprechpartner',l:'Ansprechpartner'},{k:'telefon',l:'Telefon',t:'tel'},{k:'email',l:'E-Mail',t:'email'},{k:'strasse',l:'Straße und Hausnummer'},{k:'plz',l:'PLZ'},{k:'ort',l:'Ort'},{k:'notizen',l:'Notizen (intern)',t:'textarea',full:1}],
+  auftraege:[{k:'datum',l:'Datum',t:'date',req:1},{k:'status',l:'Status',t:'select',o:AUFTRAG_STATUS,hint:'„Bezahlt" = Geld ohne eigene Rechnung erhalten (z. B. Maxmove-Auszahlung). „Abgerechnet" = Rechnung erstellt.'},
+    {k:'titel',l:'Beschreibung',req:1,full:1,ph:'z. B. Umzug 2-Zimmer-Wohnung'},{k:'kunde_id',l:'Kunde',t:'kunde'},{k:'quelle',l:'Quelle',t:'select',o:QUELLEN},
+    {k:'von',l:'Von'},{k:'nach',l:'Nach'},{k:'km',l:'Kilometer',t:'number',step:'1'},{k:'preis',l:'Preis (€)',t:'number'},{k:'notizen',l:'Notizen',t:'textarea',full:1}],
+  ausgaben:[{k:'datum',l:'Datum',t:'date',req:1},{k:'kategorie',l:'Kategorie',t:'select',o:AUSGABE_KAT},{k:'titel',l:'Beschreibung',req:1,full:1,ph:'z. B. Diesel'},
+    {k:'betrag',l:'Betrag brutto (€)',t:'number',req:1},{k:'mwst_satz',l:'Enthaltene MwSt (%)',t:'select',o:['19','7','0']},{k:'zahlungsart',l:'Zahlungsart',t:'select',o:ZAHLUNGSARTEN},{k:'notizen',l:'Notizen / Belegnummer',t:'textarea',full:1}]
+};
+const DEFAULTS = { kunden:()=>({}), auftraege:()=>({datum:todayISO(),status:'Geplant',quelle:'Direkt'}), ausgaben:()=>({datum:todayISO(),kategorie:'Kraftstoff',mwst_satz:19,zahlungsart:'Karte'}) };
 function fieldHtml(f,v){
-  const id='fld_'+f.k, req=f.req?' required':'';
-  let inp;
+  const id='fld_'+f.k, req=f.req?' required':''; let inp;
   if (f.t==='textarea') inp=`<textarea id="${id}"${req}>${esc(v)}</textarea>`;
   else if (f.t==='select') inp=`<select id="${id}">${opts(f.o,v)}</select>`;
   else if (f.t==='kunde') inp=kundeSelect(id,v);
   else inp=`<input id="${id}" type="${f.t||'text'}"${f.t==='number'?` step="${f.step||'0.01'}"`:''} value="${esc(v??'')}" placeholder="${esc(f.ph||'')}"${req}>`;
   return `<label class="f${f.full?' full':''}">${esc(f.l)}${f.req?' *':''}${inp}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:''}</label>`;
 }
-function openForm(ent,id){
-  const item=id ? DB[ent].find(x => x.id===id) : null;
-  const data=item ? {...item} : DEFAULTS[ent]();
-  showModal((item?'Bearbeiten: ':'Neu: ')+ENT_LABEL[ent],
-    `<form id="frm"><div class="form-grid">${FORMS[ent].map(f => fieldHtml(f,data[f.k])).join('')}</div>
-     <div class="form-foot"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div></form>`);
+function openForm(t,id,prefill){
+  const item=id!=null ? DB[t].find(x => same(x.id,id)) : null;
+  const data=item ? {...item} : {...DEFAULTS[t](),...(prefill||{})};
+  FORM_EXTRA = (!item && prefill) ? {...prefill} : {};
+  showModal((item?'Bearbeiten: ':'Neu: ')+ENT_LABEL[t],`<form id="frm"><div class="form-grid">${FORMS[t].map(f => fieldHtml(f,data[f.k])).join('')}</div>
+    <div class="form-foot"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div></form>`);
   $('#frm').onsubmit = async e => {
     e.preventDefault();
-    const obj={}; FORMS[ent].forEach(f => obj[f.k]=$('#fld_'+f.k).value.trim());
-    if (await saveItem(ent,id,obj)){ closeModal(); render(); toast('Gespeichert.'); }
+    const obj={...FORM_EXTRA}; FORMS[t].forEach(f => obj[f.k]=$('#fld_'+f.k).value.trim());
+    const extra=FORM_EXTRA;
+    const saved=await saveItem(t,item?item.id:null,obj);
+    if (!saved) return;
+    if (!item && t==='auftraege' && extra.anfrage_id){ const an=DB.anfragen.find(x => same(x.id,extra.anfrage_id)); if (an && !['Bestätigt','Erledigt'].includes(an.status)) await saveItem('anfragen',an.id,{status:'Bestätigt'}); }
+    closeModal(); rerender(); toast('Gespeichert.');
   };
 }
 
 /* ---------- Dashboard ---------- */
 function einnahmenListe(y){
-  const a=DB.rechnungen.filter(r => r.Status==='Bezahlt').map(r => ({Datum:r.BezahltAm||r.Datum, Betrag:Number(r.Brutto)||0, Steuer:Number(r.Steuer)||0, Beleg:r.Title, Text:'Rechnung '+r.Title+' – '+kundeName(r.KundeId)}));
-  const b=DB.auftraege.filter(x => x.Status==='Bezahlt').map(x => ({Datum:x.Datum, Betrag:Number(x.Preis)||0, Steuer:0, Beleg:'Auftrag '+x.id, Text:(x.Quelle?x.Quelle+': ':'')+x.Title}));
-  return [...a,...b].filter(x => yearOf(x.Datum)===y);
+  const a=DB.rechnungen.filter(r => r.status==='Bezahlt').map(r => ({datum:r.bezahlt_am||r.datum,betrag:Number(r.brutto)||0,steuer:Number(r.steuer)||0,beleg:r.nummer,text:'Rechnung '+r.nummer+' – '+kundeName(r.kunde_id)}));
+  const b=DB.auftraege.filter(x => x.status==='Bezahlt').map(x => ({datum:x.datum,betrag:Number(x.preis)||0,steuer:0,beleg:'Auftrag '+x.id,text:(x.quelle?x.quelle+': ':'')+x.titel}));
+  return [...a,...b].filter(x => yearOf(x.datum)===y);
 }
-function umsatzJahr(y){
-  return sum(DB.rechnungen.filter(r => yearOf(r.Datum)===y && (r.Status==='Offen'||r.Status==='Bezahlt')),'Netto')
-       + sum(DB.auftraege.filter(x => x.Status==='Bezahlt' && yearOf(x.Datum)===y),'Preis');
-}
+const umsatzJahr = y => sum(DB.rechnungen.filter(r => yearOf(r.datum)===y && (r.status==='Offen'||r.status==='Bezahlt')),'netto') + sum(DB.auftraege.filter(x => x.status==='Bezahlt' && yearOf(x.datum)===y),'preis');
 function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); const f=v/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; }
 function chartSVG(mi,ma){
-  const W=720,H=240,pl=52,pb=26,pt=10,cw=(W-pl-10)/12, nice=niceMax(Math.max(100,...mi,...ma)), ih=H-pb-pt;
+  const W=720,H=240,pl=52,pb=26,pt=10,cw=(W-pl-10)/12,nice=niceMax(Math.max(100,...mi,...ma)),ih=H-pb-pt;
   const M=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Einnahmen und Ausgaben pro Monat">`;
-  for (let i=0;i<=4;i++){ const yy=H-pb-ih*i/4; s+=`<line x1="${pl}" x2="${W-10}" y1="${yy}" y2="${yy}" stroke="#e3e7ee"/><text x="${pl-6}" y="${yy+4}" font-size="10" text-anchor="end" fill="#6b7585">${num(nice*i/4,0)}</text>`; }
-  M.forEach((m,i) => {
-    const x=pl+i*cw, bw=(cw-12)/2, h1=ih*mi[i]/nice, h2=ih*ma[i]/nice;
-    s+=`<rect x="${x+4}" y="${H-pb-h1}" width="${bw}" height="${h1}" rx="2" fill="#0f5fa8"><title>${m}: Einnahmen ${eur(mi[i])}</title></rect>`;
-    s+=`<rect x="${x+6+bw}" y="${H-pb-h2}" width="${bw}" height="${h2}" rx="2" fill="#e08a3c"><title>${m}: Ausgaben ${eur(ma[i])}</title></rect>`;
-    s+=`<text x="${x+cw/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="#6b7585">${m}</text>`;
-  });
+  for (let i=0;i<=4;i++){ const yy=H-pb-ih*i/4; s+=`<line x1="${pl}" x2="${W-10}" y1="${yy}" y2="${yy}" stroke="#e2e7ee"/><text x="${pl-6}" y="${yy+4}" font-size="10" text-anchor="end" fill="#5f6b7c">${num(nice*i/4,0)}</text>`; }
+  M.forEach((m,i) => { const x=pl+i*cw, bw=(cw-12)/2, h1=ih*mi[i]/nice, h2=ih*ma[i]/nice;
+    s+=`<rect x="${x+4}" y="${H-pb-h1}" width="${bw}" height="${h1}" rx="2" fill="#1b5fa6"><title>${m}: Einnahmen ${eur(mi[i])}</title></rect><rect x="${x+6+bw}" y="${H-pb-h2}" width="${bw}" height="${h2}" rx="2" fill="#f28c28"><title>${m}: Ausgaben ${eur(ma[i])}</title></rect><text x="${x+cw/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="#5f6b7c">${m}</text>`; });
   return s+'</svg>';
 }
-function kpi(l,v,s,cls){ return `<div class="kpi"><div class="l">${esc(l)}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||''}</div></div>`; }
-function pageDashboard(){
+const kpi = (l,v,s,cls) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||''}</div></div>`;
+function adminDashboard(){
   const y=dashYear, t=todayISO();
-  const years=[...new Set([new Date().getFullYear(), ...['rechnungen','ausgaben','auftraege'].flatMap(e => DB[e].map(x => yearOf(x.Datum)))].filter(Boolean))].sort((a,b) => b-a);
-  const inc=einnahmenListe(y), einn=sum(inc,'Betrag');
-  const ausg=DB.ausgaben.filter(a => yearOf(a.Datum)===y), ausgS=sum(ausg,'Betrag');
-  const offen=DB.rechnungen.filter(r => r.Status==='Offen'), ueber=offen.filter(r => r.Faellig && r.Faellig<t);
-  const auf=DB.auftraege.filter(a => yearOf(a.Datum)===y && a.Status!=='Storniert');
+  const years=[...new Set([new Date().getFullYear(),...['rechnungen','ausgaben','auftraege'].flatMap(e => DB[e].map(x => yearOf(x.datum)))].filter(Boolean))].sort((a,b) => b-a);
+  const inc=einnahmenListe(y), einn=sum(inc,'betrag'), ausg=DB.ausgaben.filter(a => yearOf(a.datum)===y), ausgS=sum(ausg,'betrag');
+  const offen=DB.rechnungen.filter(r => r.status==='Offen'), ueber=offen.filter(r => r.faellig && r.faellig<t);
+  const auf=DB.auftraege.filter(a => yearOf(a.datum)===y && a.status!=='Storniert');
+  const neu=DB.anfragen.filter(a => a.status==='Neu').sort((a,b) => String(a.created_at).localeCompare(String(b.created_at)));
+  const angen=DB.angebote.filter(a => a.status==='Angenommen' && !DB.rechnungen.some(r => same(r.angebot_id,a.id)));
   const mi=Array(12).fill(0), ma=Array(12).fill(0);
-  inc.forEach(x => mi[monthOf(x.Datum)]+=x.Betrag);
-  ausg.forEach(a => ma[monthOf(a.Datum)]+=Number(a.Betrag)||0);
-  const next=DB.auftraege.filter(a => a.Datum>=t && (a.Status==='Geplant'||a.Status==='Anfrage')).sort((a,b) => a.Datum.localeCompare(b.Datum)).slice(0,6);
+  inc.forEach(x => mi[monthOf(x.datum)]+=x.betrag); ausg.forEach(a => ma[monthOf(a.datum)]+=Number(a.betrag)||0);
+  const next=DB.auftraege.filter(a => a.datum>=t && (a.status==='Geplant'||a.status==='Anfrage')).sort((a,b) => a.datum.localeCompare(b.datum)).slice(0,6);
   const ue=einn-ausgS;
   let ku='';
-  if (FIRMA.Kleinunternehmer){
-    const u=umsatzJahr(y), g=Number(FIRMA.Umsatzgrenze)||25000, p=Math.min(100,u/g*100);
-    ku=`<div class="card"><h3>Kleinunternehmer-Grenze ${y}</h3><div>Umsatz ${y}: <b>${eur(u)}</b> von ${eur(g)} (${num(p,0)} %)</div>
-      <div class="progress"><div style="width:${p}%;background:${p>90?'var(--bad)':p>70?'var(--acc)':'var(--pri)'}"></div></div>
-      <div class="hint">§ 19 UStG: Grenze für den Vorjahresumsatz (Stand 2025: 25.000 €, im laufenden Jahr max. 100.000 €). Bitte mit Steuerberater abstimmen.</div></div>`;
-  }
-  return `<div class="toolbar"><span class="hint">Jahr</span><select class="w-auto" onchange="dashYear=Number(this.value);render()">${years.map(v => `<option${v===y?' selected':''}>${v}</option>`).join('')}</select>
-    <span class="grow"></span><button class="btn" onclick="exportEUR(${y})">EÜR-Export ${y} (CSV)</button>
-    <button class="btn pri" onclick="openForm('auftraege')">+ Auftrag</button><button class="btn pri" onclick="openDoc('rechnungen')">+ Rechnung</button></div>
-  <div class="kpis">
-    ${kpi('Einnahmen '+y, eur(einn), 'bezahlte Rechnungen & Auszahlungen')}
-    ${kpi('Ausgaben '+y, eur(ausgS), ausg.length+' Belege')}
-    ${kpi('Überschuss '+y, eur(ue), 'vereinfachte EÜR', ue>=0?'pos':'neg')}
-    ${kpi('Offene Rechnungen', eur(sum(offen,'Brutto')), offen.length+' offen'+(ueber.length?` · <b class="neg">${ueber.length} überfällig</b>`:''))}
-    ${kpi('Aufträge '+y, auf.length, num(sum(auf,'Km'),0)+' km gefahren')}
-  </div>
-  <div class="card"><h3>Einnahmen & Ausgaben ${y}</h3>${chartSVG(mi,ma)}
-    <div class="legend"><span><i style="background:#0f5fa8"></i>Einnahmen</span><span><i style="background:#e08a3c"></i>Ausgaben</span></div></div>
+  if (FIRMA.Kleinunternehmer){ const u=umsatzJahr(y), g=Number(FIRMA.Umsatzgrenze)||25000, p=Math.min(100,u/g*100);
+    ku=`<div class="card"><h3>Kleinunternehmer-Grenze ${y}</h3><div>Umsatz ${y}: <b>${eur(u)}</b> von ${eur(g)} (${num(p,0)} %)</div><div class="progress"><div style="width:${p}%;background:${p>90?'var(--bad)':p>70?'var(--acc)':'var(--pri-l)'}"></div></div><div class="hint">§ 19 UStG (Stand 2025: Vorjahr max. 25.000 €, laufendes Jahr max. 100.000 €). Bitte mit Steuerberater abstimmen.</div></div>`; }
+  return `${neu.length?`<div class="callout warn"><b>${neu.length} neue ${neu.length===1?'Anfrage':'Anfragen'}</b> von Kunden warten auf ein Angebot.<span class="grow"></span><a class="btn sm" href="#admin-anfragen">Ansehen</a></div>`:''}
+  ${angen.length?`<div class="callout okc"><b>${angen.length} ${angen.length===1?'Angebot wurde':'Angebote wurden'} angenommen.</b> Termin abstimmen und Auftrag anlegen.<span class="grow"></span><a class="btn sm" href="#admin-angebote">Ansehen</a></div>`:''}
+  <div class="toolbar"><span class="hint">Jahr</span><select class="w-auto" onchange="dashYear=Number(this.value);rerender()">${years.map(v => `<option${v===y?' selected':''}>${v}</option>`).join('')}</select>
+    <span class="grow"></span><button class="btn" onclick="exportEUR(${y})">EÜR-Export ${y} (CSV)</button><button class="btn pri" onclick="openForm('auftraege')">+ Auftrag</button><button class="btn pri" onclick="openDoc('rechnungen')">+ Rechnung</button></div>
+  <div class="kpis">${kpi('Einnahmen '+y,eur(einn),'bezahlte Rechnungen & Auszahlungen')}${kpi('Ausgaben '+y,eur(ausgS),ausg.length+' Belege')}${kpi('Überschuss '+y,eur(ue),'vereinfachte EÜR',ue>=0?'pos':'neg')}
+    ${kpi('Offene Rechnungen',eur(sum(offen,'brutto')),offen.length+' offen'+(ueber.length?` · <b class="neg">${ueber.length} überfällig</b>`:''))}${kpi('Aufträge '+y,auf.length,num(sum(auf,'km'),0)+' km gefahren')}</div>
+  <div class="card"><h3>Einnahmen & Ausgaben ${y}</h3>${chartSVG(mi,ma)}<div class="legend"><span><i style="background:#1b5fa6"></i>Einnahmen</span><span><i style="background:#f28c28"></i>Ausgaben</span></div></div>
   <div class="grid2">
-    <div class="card"><h3>Offene Rechnungen</h3>${offen.length ? `<div class="table-wrap"><table><tbody>${offen.sort((a,b) => (a.Faellig||'').localeCompare(b.Faellig||'')).map(r => `<tr><td>${esc(r.Title)}<div class="hint">${esc(kundeName(r.KundeId))}</div></td><td>fällig ${dDE(r.Faellig)}<div>${badge(rStatus(r))}</div></td><td class="num">${eur(r.Brutto)}</td><td><button class="btn sm" onclick="markPaid('${r.id}')">Bezahlt</button></td></tr>`).join('')}</tbody></table></div>` : empty('Keine offenen Rechnungen.')}</div>
-    <div class="card"><h3>Nächste Aufträge</h3>${next.length ? `<div class="table-wrap"><table><tbody>${next.map(a => `<tr><td>${dDE(a.Datum)}</td><td>${esc(a.Title)}<div class="hint">${esc([a.Von,a.Nach].filter(Boolean).join(' → '))}</div></td><td>${badge(a.Status)}</td><td class="num">${eur(a.Preis)}</td></tr>`).join('')}</tbody></table></div>` : empty('Keine geplanten Aufträge.')}</div>
+    <div class="card"><h3>Offene Rechnungen</h3>${offen.length?`<div class="table-wrap"><table><tbody>${offen.sort((a,b) => String(a.faellig||'').localeCompare(String(b.faellig||''))).map(r => `<tr><td>${esc(r.nummer)}<div class="hint">${esc(kundeName(r.kunde_id))}</div></td><td>fällig ${dDE(r.faellig)}<div>${badge(rStatus(r))}</div></td><td class="num">${eur(r.brutto)}</td><td><button class="btn sm" onclick="markPaid(${r.id})">Bezahlt</button></td></tr>`).join('')}</tbody></table></div>`:empty('Keine offenen Rechnungen.')}</div>
+    <div class="card"><h3>Nächste Aufträge</h3>${next.length?`<div class="table-wrap"><table><tbody>${next.map(a => `<tr><td>${dDE(a.datum)}</td><td>${esc(a.titel)}<div class="hint">${esc([a.von,a.nach].filter(Boolean).join(' → '))}</div></td><td>${badge(a.status)}</td><td class="num">${eur(a.preis)}</td></tr>`).join('')}</tbody></table></div>`:empty('Keine geplanten Aufträge.')}</div>
   </div>${ku}`;
+}
+
+/* ---------- Anfragen ---------- */
+function tblAnfragen(){
+  const f=FILTER.anfragen, q=f.q.toLowerCase();
+  const offen=['Neu','In Bearbeitung','Angebot gesendet','Bestätigt'];
+  const rows=DB.anfragen.filter(a => (f.status==='offen'?offen.includes(a.status):(!f.status||a.status===f.status)) && (!q||[a.art,a.von_adresse,a.nach_adresse,a.beschreibung,kundeName(a.kunde_id)].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)));
+  if (!rows.length) return empty('Keine Anfragen gefunden.');
+  return `<div class="table-wrap"><table><thead><tr><th>Eingang</th><th>Kunde</th><th>Art</th><th>Strecke</th><th>Wunschtermin</th><th>Fotos</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(a => { const k=kunde(a.kunde_id); return `<tr><td>${dtDE(a.created_at)}</td><td>${esc(k?k.name:'—')}${k&&k.telefon?`<div class="hint">${esc(k.telefon)}</div>`:''}</td><td>${esc(a.art)}</td>
+    <td>${esc(a.von_adresse)}<div class="hint">→ ${esc(a.nach_adresse)}</div></td><td>${a.wunschdatum?dDE(a.wunschdatum):'offen'}${a.flexibel?'<div class="hint">flexibel</div>':''}</td><td>${(a.fotos||[]).length||''}</td><td>${badge(a.status)}</td>
+    <td><div class="actions"><button class="btn sm pri" onclick="adminAnfrage(${a.id})">Öffnen</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
+}
+function adminAnfragen(){
+  const f=FILTER.anfragen;
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('anfragen','q',this.value)">
+  <select class="w-auto" onchange="setFilter('anfragen','status',this.value)"><option value="offen"${f.status==='offen'?' selected':''}>Offene Anfragen</option><option value=""${f.status===''?' selected':''}>Alle</option>${opts(ANFRAGE_STATUS,f.status)}</select></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblAnfragen()}</div></div>`;
+}
+function adminAnfrage(id){
+  const a=DB.anfragen.find(x => same(x.id,id)); if (!a) return;
+  const k=kunde(a.kunde_id)||{}, ang=DB.angebote.filter(x => same(x.anfrage_id,a.id)), auf=DB.auftraege.filter(x => same(x.anfrage_id,a.id));
+  showModal('Anfrage vom '+dtDE(a.created_at),`<div class="grid2" style="gap:24px"><div>${anfrageDetailsHTML(a)}</div>
+    <div><h3 style="margin:0 0 8px;font-size:16px">Kunde</h3><dl class="kv"><dt>Name</dt><dd>${esc(k.name||'—')}</dd><dt>Telefon</dt><dd>${k.telefon?`<a href="tel:${esc(k.telefon.replace(/\s/g,''))}">${esc(k.telefon)}</a>`:'—'}</dd>
+      <dt>E-Mail</dt><dd>${k.email?`<a href="mailto:${esc(k.email)}">${esc(k.email)}</a>`:'—'}</dd><dt>Anschrift</dt><dd>${esc(k.strasse||'')} ${esc([k.plz,k.ort].filter(Boolean).join(' '))}</dd></dl>
+      ${ang.length?`<h3 style="margin:16px 0 6px;font-size:16px">Angebote</h3>${ang.map(x => `<div>${esc(x.nummer)} · ${eur(x.brutto)} ${badge(aStatus(x))}</div>`).join('')}`:''}
+      ${auf.length?`<h3 style="margin:16px 0 6px;font-size:16px">Aufträge</h3>${auf.map(x => `<div>${dDE(x.datum)} · ${esc(x.titel)} ${badge(x.status)}</div>`).join('')}`:''}
+      <label class="f" style="margin-top:16px">Status<select id="an-status">${opts(ANFRAGE_STATUS,a.status)}</select></label>
+      <label class="f" style="margin-top:10px">Interne Notiz<textarea id="an-notiz">${esc(a.admin_notiz)}</textarea></label></div></div>
+    <div class="form-foot"><button class="btn" onclick="closeModal()">Schließen</button><button class="btn" onclick="anfrageSpeichern(${a.id})">Speichern</button>
+      <button class="btn" onclick="closeModal();auftragAusAnfrage(${a.id})">Auftrag anlegen</button><button class="btn acc" onclick="closeModal();angebotAusAnfrage(${a.id})">Angebot erstellen</button></div>`,true);
+  renderFotos($('#fotos-'+a.id),a.fotos);
+}
+async function anfrageSpeichern(id){
+  const r=await saveItem('anfragen',id,{status:$('#an-status').value,admin_notiz:$('#an-notiz').value});
+  if (r){ closeModal(); rerender(); toast('Anfrage gespeichert.'); }
+}
+function angebotAusAnfrage(id){
+  const a=DB.anfragen.find(x => same(x.id,id)); if (!a) return;
+  const zus=[a.von_etage&&a.von_etage!=='Erdgeschoss'?`Abholung ${a.von_etage}${a.von_aufzug?' (Aufzug)':''}`:'', a.nach_etage&&a.nach_etage!=='Erdgeschoss'?`Lieferung ${a.nach_etage}${a.nach_aufzug?' (Aufzug)':''}`:''].filter(Boolean).join(', ');
+  openDoc('angebote',null,{kunde_id:a.kunde_id,anfrage_id:a.id,positionen:[{beschreibung:`${a.art}: ${a.von_adresse} → ${a.nach_adresse}${zus?' – '+zus:''}${a.wunschdatum?' – am '+dDE(a.wunschdatum):''}`,menge:1,einheit:'Pauschal',preis:0}]});
+  if (a.status==='Neu') saveItem('anfragen',a.id,{status:'In Bearbeitung'});
+}
+function auftragAusAnfrage(id){
+  const a=DB.anfragen.find(x => same(x.id,id)); if (!a) return;
+  const ang=DB.angebote.find(x => same(x.anfrage_id,a.id) && x.status==='Angenommen');
+  openForm('auftraege',null,{datum:a.wunschdatum||todayISO(),titel:a.art+(kunde(a.kunde_id)?' – '+kundeName(a.kunde_id):''),kunde_id:a.kunde_id,anfrage_id:a.id,von:a.von_adresse,nach:a.nach_adresse,quelle:'Webseite',status:'Geplant',preis:ang?ang.netto:''});
 }
 
 /* ---------- Aufträge ---------- */
 function tblAuftraege(){
   const f=FILTER.auftraege, q=f.q.toLowerCase();
-  const rows=DB.auftraege.filter(a => (!f.status||a.Status===f.status) && (!q||[a.Title,a.Von,a.Nach,kundeName(a.KundeId),a.Quelle,a.Notizen].join(' ').toLowerCase().includes(q)))
-    .sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
+  const rows=DB.auftraege.filter(a => (!f.status||a.status===f.status) && (!q||[a.titel,a.von,a.nach,kundeName(a.kunde_id),a.quelle,a.notizen].join(' ').toLowerCase().includes(q))).sort((a,b) => String(b.datum||'').localeCompare(String(a.datum||'')));
   if (!rows.length) return empty('Keine Aufträge gefunden.');
   return `<div class="table-wrap"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th>Kunde</th><th>Strecke</th><th class="num">Km</th><th class="num">Preis</th><th>Quelle</th><th>Status</th><th></th></tr></thead><tbody>
-  ${rows.map(a => `<tr><td>${dDE(a.Datum)}</td><td>${esc(a.Title)}</td><td>${esc(kundeName(a.KundeId))}</td><td>${esc([a.Von,a.Nach].filter(Boolean).join(' → '))}</td>
-    <td class="num">${a.Km!=null?num(a.Km,0):''}</td><td class="num">${eur(a.Preis)}</td><td>${esc(a.Quelle||'')}</td><td>${badge(a.Status)}</td>
-    <td><div class="actions">${['Anfrage','Geplant','Erledigt'].includes(a.Status)?`<button class="btn sm" onclick="rechnungAusAuftrag('${a.id}')">Rechnung</button>`:''}
-    <button class="btn sm" onclick="openForm('auftraege','${a.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('auftraege','${a.id}')">Löschen</button></div></td></tr>`).join('')}
-  </tbody><tfoot><tr><td colspan="4">${rows.length} Aufträge</td><td class="num">${num(sum(rows,'Km'),0)}</td><td class="num">${eur(sum(rows,'Preis'))}</td><td colspan="3"></td></tr></tfoot></table></div>`;
+  ${rows.map(a => `<tr><td>${dDE(a.datum)}</td><td>${esc(a.titel)}</td><td>${esc(a.kunde_id?kundeName(a.kunde_id):'—')}</td><td>${esc([a.von,a.nach].filter(Boolean).join(' → '))}</td><td class="num">${a.km!=null?num(a.km,0):''}</td><td class="num">${eur(a.preis)}</td><td>${esc(a.quelle||'')}</td><td>${badge(a.status)}</td>
+    <td><div class="actions">${['Anfrage','Geplant','Erledigt'].includes(a.status)?`<button class="btn sm" onclick="rechnungAusAuftrag(${a.id})">Rechnung</button>`:''}<button class="btn sm" onclick="openForm('auftraege',${a.id})">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('auftraege',${a.id})">Löschen</button></div></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="4">${rows.length} Aufträge</td><td class="num">${num(sum(rows,'km'),0)}</td><td class="num">${eur(sum(rows,'preis'))}</td><td colspan="3"></td></tr></tfoot></table></div>`;
 }
-function pageAuftraege(){
+function adminAuftraege(){
   const f=FILTER.auftraege;
-  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('auftraege','q',this.value)">
-    <select class="w-auto" onchange="setFilter('auftraege','status',this.value)"><option value="">Alle Status</option>${opts(AUFTRAG_STATUS,f.status)}</select>
-    <span class="grow"></span><button class="btn pri" onclick="openForm('auftraege')">+ Neuer Auftrag</button></div>
-  <div class="card" style="padding:0"><div id="tbl">${tblAuftraege()}</div></div>`;
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('auftraege','q',this.value)"><select class="w-auto" onchange="setFilter('auftraege','status',this.value)"><option value="">Alle Status</option>${opts(AUFTRAG_STATUS,f.status)}</select>
+  <span class="grow"></span><button class="btn pri" onclick="openForm('auftraege')">+ Neuer Auftrag</button></div><div class="card" style="padding:0"><div id="tbl">${tblAuftraege()}</div></div>`;
 }
 function rechnungAusAuftrag(id){
-  const a=DB.auftraege.find(x => x.id===id); if (!a) return;
-  if (!a.KundeId) toast('Hinweis: Dem Auftrag ist noch kein Kunde zugeordnet – bitte in der Rechnung auswählen.');
-  const strecke=[a.Von,a.Nach].filter(Boolean).join(' → ');
-  openDoc('rechnungen',null,{
-    KundeId:a.KundeId||'', Leistungsdatum:a.Datum, AuftragId:Number(a.id),
-    Positionen:JSON.stringify([{Beschreibung:a.Title+(strecke?' ('+strecke+')':''), Menge:1, Einheit:'Pauschal', Preis:Number(a.Preis)||0}])
-  });
+  const a=DB.auftraege.find(x => same(x.id,id)); if (!a) return;
+  if (!a.kunde_id) toast('Hinweis: Dem Auftrag ist kein Kunde zugeordnet – bitte in der Rechnung auswählen.');
+  const ang=a.anfrage_id ? DB.angebote.find(x => same(x.anfrage_id,a.anfrage_id) && x.status==='Angenommen') : null;
+  const strecke=[a.von,a.nach].filter(Boolean).join(' → ');
+  openDoc('rechnungen',null,{kunde_id:a.kunde_id||'',leistungsdatum:a.datum,auftrag_id:a.id,angebot_id:ang?ang.id:null,
+    positionen: ang ? clone(ang.positionen) : [{beschreibung:a.titel+(strecke?' ('+strecke+')':''),menge:1,einheit:'Pauschal',preis:Number(a.preis)||0}]});
 }
 
 /* ---------- Kunden ---------- */
-function kundenUmsatz(id){
-  return sum(DB.rechnungen.filter(r => String(r.KundeId)===id && r.Status==='Bezahlt'),'Brutto')
-       + sum(DB.auftraege.filter(a => String(a.KundeId)===id && a.Status==='Bezahlt'),'Preis');
-}
+const kundenUmsatz = id => sum(DB.rechnungen.filter(r => same(r.kunde_id,id) && r.status==='Bezahlt'),'brutto') + sum(DB.auftraege.filter(a => same(a.kunde_id,id) && a.status==='Bezahlt'),'preis');
 function tblKunden(){
   const q=FILTER.kunden.q.toLowerCase();
-  const rows=DB.kunden.filter(k => !q || [k.Title,k.Ansprechpartner,k.Ort,k.Telefon,k.Email].join(' ').toLowerCase().includes(q)).sort((a,b) => a.Title.localeCompare(b.Title,'de'));
+  const rows=kundenListe().filter(k => !q||[k.name,k.ansprechpartner,k.ort,k.telefon,k.email].join(' ').toLowerCase().includes(q)).sort((a,b) => a.name.localeCompare(b.name,'de'));
   if (!rows.length) return empty('Keine Kunden gefunden.');
-  return `<div class="table-wrap"><table><thead><tr><th>Nr.</th><th>Name</th><th>Ansprechpartner</th><th>Ort</th><th>Telefon</th><th>E-Mail</th><th class="num">Umsatz (bezahlt)</th><th></th></tr></thead><tbody>
-  ${rows.map(k => `<tr><td>K-${esc(k.id)}</td><td><a href="#" onclick="kundeDetails('${k.id}');return false">${esc(k.Title)}</a></td><td>${esc(k.Ansprechpartner)}</td><td>${esc([k.PLZ,k.Ort].filter(Boolean).join(' '))}</td>
-    <td>${k.Telefon?`<a href="tel:${esc(k.Telefon)}">${esc(k.Telefon)}</a>`:''}</td><td>${k.Email?`<a href="mailto:${esc(k.Email)}">${esc(k.Email)}</a>`:''}</td><td class="num">${eur(kundenUmsatz(k.id))}</td>
-    <td><div class="actions"><button class="btn sm" onclick="kundeDetails('${k.id}')">Details</button><button class="btn sm" onclick="openForm('kunden','${k.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('kunden','${k.id}')">Löschen</button></div></td></tr>`).join('')}
-  </tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th>Nr.</th><th>Name</th><th>Ort</th><th>Telefon</th><th>E-Mail</th><th>Konto</th><th class="num">Umsatz</th><th></th></tr></thead><tbody>
+  ${rows.map(k => `<tr><td>K-${esc(k.id)}</td><td><a href="#admin-kunden" onclick="kundeDetails(${k.id});return false">${esc(k.name)}</a>${k.ansprechpartner?`<div class="hint">${esc(k.ansprechpartner)}</div>`:''}</td><td>${esc([k.plz,k.ort].filter(Boolean).join(' '))}</td>
+    <td>${esc(k.telefon)}</td><td>${esc(k.email)}</td><td>${k.user_id?badge('Online'):'<span class="hint">—</span>'}</td><td class="num">${eur(kundenUmsatz(k.id))}</td>
+    <td><div class="actions"><button class="btn sm" onclick="kundeDetails(${k.id})">Details</button><button class="btn sm" onclick="openForm('kunden',${k.id})">Bearbeiten</button>${k.user_id?'':`<button class="btn sm danger" onclick="deleteItem('kunden',${k.id})">Löschen</button>`}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
-function pageKunden(){
-  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(FILTER.kunden.q)}" oninput="setFilter('kunden','q',this.value)">
-    <span class="grow"></span><button class="btn pri" onclick="openForm('kunden')">+ Neuer Kunde</button></div>
-  <div class="card" style="padding:0"><div id="tbl">${tblKunden()}</div></div>`;
+BADGE.Online='b-ok';
+function adminKunden(){
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(FILTER.kunden.q)}" oninput="setFilter('kunden','q',this.value)"><span class="grow"></span><button class="btn pri" onclick="openForm('kunden')">+ Neuer Kunde</button></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblKunden()}</div></div><p class="hint">„Online" = Kunde hat sich selbst auf der Webseite registriert.</p>`;
 }
 function kundeDetails(id){
-  const k=DB.kunden.find(x => x.id===id); if (!k) return;
-  const re=DB.rechnungen.filter(r => String(r.KundeId)===id).sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
-  const an=DB.angebote.filter(r => String(r.KundeId)===id);
-  const au=DB.auftraege.filter(r => String(r.KundeId)===id).sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
-  const mini=(rows,cols) => rows.length ? `<table><tbody>${rows.map(cols).join('')}</tbody></table>` : '<div class="hint">keine</div>';
-  showModal(k.Title+' (K-'+k.id+')',`
-    <dl class="kv"><dt>Ansprechpartner</dt><dd>${esc(k.Ansprechpartner)||'—'}</dd><dt>Adresse</dt><dd>${esc(k.Strasse)}<br>${esc(k.PLZ)} ${esc(k.Ort)}</dd>
-    <dt>Telefon</dt><dd>${esc(k.Telefon)||'—'}</dd><dt>E-Mail</dt><dd>${esc(k.Email)||'—'}</dd><dt>Umsatz (bezahlt)</dt><dd><b>${eur(kundenUmsatz(id))}</b></dd>
-    ${k.Notizen?`<dt>Notizen</dt><dd>${esc(k.Notizen)}</dd>`:''}</dl>
-    <h3 style="margin:18px 0 6px;font-size:14px">Rechnungen</h3>${mini(re,r => `<tr><td>${esc(r.Title)}</td><td>${dDE(r.Datum)}</td><td>${badge(rStatus(r))}</td><td class="num">${eur(r.Brutto)}</td></tr>`)}
-    <h3 style="margin:18px 0 6px;font-size:14px">Angebote</h3>${mini(an,r => `<tr><td>${esc(r.Title)}</td><td>${dDE(r.Datum)}</td><td>${badge(r.Status)}</td><td class="num">${eur(r.Brutto)}</td></tr>`)}
-    <h3 style="margin:18px 0 6px;font-size:14px">Aufträge</h3>${mini(au,r => `<tr><td>${dDE(r.Datum)}</td><td>${esc(r.Title)}</td><td>${badge(r.Status)}</td><td class="num">${eur(r.Preis)}</td></tr>`)}
-    <div class="form-foot"><button class="btn" onclick="openForm('kunden','${id}')">Bearbeiten</button><button class="btn pri" onclick="closeModal();openDoc('rechnungen',null,{KundeId:'${id}'})">+ Rechnung</button></div>`);
+  const k=kunde(id); if (!k) return;
+  const mini=(rows,fn) => rows.length?`<table><tbody>${rows.map(fn).join('')}</tbody></table>`:'<div class="hint">keine</div>';
+  showModal(k.name+' (K-'+k.id+')',`<dl class="kv"><dt>Ansprechpartner</dt><dd>${esc(k.ansprechpartner)||'—'}</dd><dt>Adresse</dt><dd>${esc(k.strasse)}<br>${esc(k.plz)} ${esc(k.ort)}</dd><dt>Telefon</dt><dd>${esc(k.telefon)||'—'}</dd><dt>E-Mail</dt><dd>${esc(k.email)||'—'}</dd><dt>Umsatz (bezahlt)</dt><dd><b>${eur(kundenUmsatz(id))}</b></dd>${k.notizen?`<dt>Notizen</dt><dd>${esc(k.notizen)}</dd>`:''}</dl>
+    <h3 style="margin:18px 0 6px;font-size:16px">Anfragen</h3>${mini(DB.anfragen.filter(r => same(r.kunde_id,id)),r => `<tr><td>${dtDE(r.created_at)}</td><td>${esc(r.art)}</td><td>${badge(r.status)}</td></tr>`)}
+    <h3 style="margin:18px 0 6px;font-size:16px">Angebote</h3>${mini(DB.angebote.filter(r => same(r.kunde_id,id)),r => `<tr><td>${esc(r.nummer)}</td><td>${dDE(r.datum)}</td><td>${badge(aStatus(r))}</td><td class="num">${eur(r.brutto)}</td></tr>`)}
+    <h3 style="margin:18px 0 6px;font-size:16px">Rechnungen</h3>${mini(DB.rechnungen.filter(r => same(r.kunde_id,id)),r => `<tr><td>${esc(r.nummer)}</td><td>${dDE(r.datum)}</td><td>${badge(rStatus(r))}</td><td class="num">${eur(r.brutto)}</td></tr>`)}
+    <h3 style="margin:18px 0 6px;font-size:16px">Aufträge</h3>${mini(DB.auftraege.filter(r => same(r.kunde_id,id)),r => `<tr><td>${dDE(r.datum)}</td><td>${esc(r.titel)}</td><td>${badge(r.status)}</td><td class="num">${eur(r.preis)}</td></tr>`)}
+    <div class="form-foot"><button class="btn" onclick="openForm('kunden',${id})">Bearbeiten</button><button class="btn pri" onclick="closeModal();openDoc('angebote',null,{kunde_id:${id}})">+ Angebot</button><button class="btn pri" onclick="closeModal();openDoc('rechnungen',null,{kunde_id:${id}})">+ Rechnung</button></div>`);
 }
 
 /* ---------- Angebote & Rechnungen: Editor ---------- */
-function nextNumber(type,dateISO){
-  const isR=type==='rechnungen';
-  const pre=(isR?FIRMA.PraefixRechnung:FIRMA.PraefixAngebot)||(isR?'RE':'AN');
-  const base=pre+'-'+(dateISO||todayISO()).slice(0,4)+'-';
-  let max=0;
-  DB[type].forEach(x => { if ((x.Title||'').startsWith(base)){ const n=parseInt(x.Title.slice(base.length),10); if (n>max) max=n; } });
+function nextNumber(t,dateISO){
+  const isR=t==='rechnungen', pre=(isR?FIRMA.PraefixRechnung:FIRMA.PraefixAngebot)||(isR?'RE':'AN'), base=pre+'-'+(dateISO||todayISO()).slice(0,4)+'-';
+  let max=0; DB[t].forEach(x => { if (String(x.nummer||'').startsWith(base)){ const n=parseInt(x.nummer.slice(base.length),10); if (n>max) max=n; } });
   return base+String(max+1).padStart(4,'0');
 }
-function totalsOf(pos,satz){
-  const netto=r2(pos.reduce((s,p) => s+r2((Number(p.Menge)||0)*(Number(p.Preis)||0)),0));
-  const steuer=r2(netto*(Number(satz)||0)/100);
-  return {netto, steuer, brutto:r2(netto+steuer)};
-}
-function openDoc(type,id,prefill){
-  const isR=type==='rechnungen', t=todayISO();
-  const item=id ? DB[type].find(x => x.id===id) : null;
-  const d=item ? {...item} : Object.assign(
-    {Datum:t, KundeId:'', Status:isR?'Offen':'Entwurf', Steuersatz:FIRMA.Kleinunternehmer?0:(Number(FIRMA.UstSatz)||19), Notizen:''},
-    isR ? {Leistungsdatum:t, Faellig:addDays(t,Number(FIRMA.Zahlungsziel)||14)} : {GueltigBis:addDays(t,Number(FIRMA.AngebotGueltig)||30)},
-    prefill||{});
-  if (!item) d.Title=nextNumber(type,d.Datum);
-  EDIT={type, id:id||null, pos:safeJSON(d.Positionen,null)||[{Beschreibung:'',Menge:1,Einheit:'Pauschal',Preis:0}], extra:{AngebotId:d.AngebotId??null, AuftragId:d.AuftragId??null}};
+function totalsOf(pos,satz){ const netto=r2(pos.reduce((s,p) => s+r2((Number(p.menge)||0)*(Number(p.preis)||0)),0)), steuer=r2(netto*(Number(satz)||0)/100); return {netto,steuer,brutto:r2(netto+steuer)}; }
+function openDoc(t,id,prefill){
+  const isR=t==='rechnungen', td=todayISO(), item=id!=null ? DB[t].find(x => same(x.id,id)) : null;
+  const d=item ? clone(item) : Object.assign({datum:td,kunde_id:'',status:isR?'Offen':'Entwurf',steuersatz:FIRMA.Kleinunternehmer?0:(Number(FIRMA.UstSatz)||19),notizen:''},
+    isR?{leistungsdatum:td,faellig:addDays(td,Number(FIRMA.Zahlungsziel)||14)}:{gueltig_bis:addDays(td,Number(FIRMA.AngebotGueltig)||14)}, prefill||{});
+  if (!item) d.nummer=nextNumber(t,d.datum);
+  EDIT={t,id:item?item.id:null,pos:(d.positionen&&d.positionen.length)?clone(d.positionen):[{beschreibung:'',menge:1,einheit:'Pauschal',preis:0}],extra:{anfrage_id:d.anfrage_id??null,angebot_id:d.angebot_id??null,auftrag_id:d.auftrag_id??null}};
   const ku=!!FIRMA.Kleinunternehmer;
-  const warn=(isR && item && item.Status!=='Entwurf') ? `<div class="card" style="background:var(--warn-bg);border-color:#f0d9a8;padding:10px 14px;margin-bottom:14px">Diese Rechnung wurde bereits ausgestellt. Änderungen nur zur Korrektur von Tippfehlern – ansonsten stornieren und neu erstellen.</div>` : '';
-  showModal((item?'':'Neu: ')+(isR?'Rechnung':'Angebot')+' '+d.Title, `${warn}<form id="frm"><div class="form-grid">
-    <label class="f">Nummer *<input id="d_Title" value="${esc(d.Title)}" required ${item?'readonly':''}>${item?'':'<span class="hint">Fortlaufend – nur ändern, um an eine bestehende Nummerierung anzuschließen.</span>'}</label>
-    <label class="f">Kunde *${kundeSelect('d_KundeId',d.KundeId)}<span class="hint"><a href="#" onclick="quickKunde();return false">+ neuen Kunden anlegen</a></span></label>
-    <label class="f">${isR?'Rechnungsdatum':'Angebotsdatum'} *<input type="date" id="d_Datum" value="${d.Datum||''}" required></label>
-    ${isR ? `<label class="f">Leistungsdatum *<input type="date" id="d_Leistungsdatum" value="${d.Leistungsdatum||''}" required></label>
-             <label class="f">Fällig am<input type="date" id="d_Faellig" value="${d.Faellig||''}"></label>`
-          : `<label class="f">Gültig bis<input type="date" id="d_GueltigBis" value="${d.GueltigBis||''}"></label>`}
-    <label class="f">Status<select id="d_Status">${opts(isR?RECHNUNG_STATUS:ANGEBOT_STATUS,d.Status)}</select></label>
-    <label class="f">Umsatzsteuer<select id="d_Steuersatz" onchange="calcTotals()" ${ku?'disabled':''}>${[0,7,19].map(v => `<option value="${v}"${Number(d.Steuersatz)===v?' selected':''}>${v} %</option>`).join('')}</select>${ku?'<span class="hint">Kleinunternehmer (§ 19 UStG) – keine Umsatzsteuer</span>':''}</label>
-  </div>
-  <h3 style="margin:20px 0 8px;font-size:14px">Positionen</h3>
-  <div id="pos"></div>
-  <button type="button" class="btn sm" onclick="addPos()" style="margin-top:8px">+ Position</button>
-  <div class="totals" id="totals"></div>
-  <label class="f" style="margin-top:12px">Zusätzlicher Hinweis auf dem Dokument (optional)<textarea id="d_Notizen">${esc(d.Notizen||'')}</textarea></label>
-  <div class="form-foot"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button><button type="button" class="btn" onclick="saveDoc(true)">Speichern & PDF</button><button class="btn pri" type="submit">Speichern</button></div></form>`, true);
+  const warn=(isR && item && item.status!=='Entwurf')?`<div class="callout warn">Diese Rechnung ist bereits ausgestellt. Nur Tippfehler korrigieren – sonst stornieren und neu erstellen.</div>`:'';
+  const hinweisKunde=!isR?'<span class="hint">Bei Status „Gesendet" sieht der Kunde das Angebot in seinem Kundenbereich und kann es annehmen.</span>':'<span class="hint">Ab Status „Offen" sieht der Kunde die Rechnung in seinem Kundenbereich.</span>';
+  showModal((item?'':'Neu: ')+(isR?'Rechnung ':'Angebot ')+d.nummer,`${warn}<form id="frm"><div class="form-grid">
+    <label class="f">Nummer *<input id="d_nummer" value="${esc(d.nummer)}" required ${item?'readonly':''}></label>
+    <label class="f">Kunde *${kundeSelect('d_kunde_id',d.kunde_id)}</label>
+    <label class="f">${isR?'Rechnungsdatum':'Angebotsdatum'} *<input type="date" id="d_datum" value="${d.datum||''}" required></label>
+    ${isR?`<label class="f">Leistungsdatum *<input type="date" id="d_leistungsdatum" value="${d.leistungsdatum||''}" required></label><label class="f">Fällig am<input type="date" id="d_faellig" value="${d.faellig||''}"></label>`:`<label class="f">Gültig bis<input type="date" id="d_gueltig_bis" value="${d.gueltig_bis||''}"></label>`}
+    <label class="f">Status<select id="d_status">${opts(isR?RECHNUNG_STATUS:ANGEBOT_STATUS,d.status)}</select>${hinweisKunde}</label>
+    <label class="f">Umsatzsteuer<select id="d_steuersatz" onchange="calcTotals()" ${ku?'disabled':''}>${[0,7,19].map(v => `<option value="${v}"${Number(d.steuersatz)===v?' selected':''}>${v} %</option>`).join('')}</select>${ku?'<span class="hint">Kleinunternehmer (§ 19 UStG)</span>':''}</label>
+  </div><h3 style="margin:20px 0 8px;font-size:16px">Positionen</h3><div id="pos"></div>
+  <button type="button" class="btn sm" onclick="addPos()" style="margin-top:8px">+ Position</button><div class="totals" id="totals"></div>
+  <label class="f" style="margin-top:12px">Zusätzlicher Hinweis auf dem Dokument (optional)<textarea id="d_notizen">${esc(d.notizen||'')}</textarea></label>
+  <div class="form-foot"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button><button type="button" class="btn" onclick="saveDoc(true)">Speichern & PDF</button>
+  ${!isR?`<button type="button" class="btn acc" onclick="$('#d_status').value='Gesendet';saveDoc(false)">An Kunden senden</button>`:''}<button class="btn pri" type="submit">Speichern</button></div></form>`,true);
   renderPos(); calcTotals();
   $('#frm').onsubmit = e => { e.preventDefault(); saveDoc(false); };
 }
 function renderPos(){
   $('#pos').innerHTML=`<div class="table-wrap"><table class="pos-table"><thead><tr><th style="width:46%">Beschreibung</th><th class="num" style="width:10%">Menge</th><th style="width:13%">Einheit</th><th class="num" style="width:15%">Einzelpreis €</th><th class="num">Gesamt</th><th></th></tr></thead><tbody>
-  ${EDIT.pos.map((p,i) => `<tr><td><input value="${esc(p.Beschreibung)}" oninput="setPos(${i},'Beschreibung',this.value)" placeholder="Leistung"></td>
-    <td><input type="number" step="0.01" value="${p.Menge}" oninput="setPos(${i},'Menge',this.value)"></td>
-    <td><input value="${esc(p.Einheit)}" list="einheiten" oninput="setPos(${i},'Einheit',this.value)"></td>
-    <td><input type="number" step="0.01" value="${p.Preis}" oninput="setPos(${i},'Preis',this.value)"></td>
-    <td class="num" id="pt${i}">${eur(r2(p.Menge*p.Preis))}</td><td><button type="button" class="btn sm danger" onclick="delPos(${i})" title="Entfernen">✕</button></td></tr>`).join('')}
+  ${EDIT.pos.map((p,i) => `<tr><td><input value="${esc(p.beschreibung)}" oninput="setPos(${i},'beschreibung',this.value)" placeholder="Leistung"></td><td><input type="number" step="0.01" value="${p.menge}" oninput="setPos(${i},'menge',this.value)"></td>
+    <td><input value="${esc(p.einheit)}" list="einheiten" oninput="setPos(${i},'einheit',this.value)"></td><td><input type="number" step="0.01" value="${p.preis}" oninput="setPos(${i},'preis',this.value)"></td>
+    <td class="num" id="pt${i}">${eur(r2(p.menge*p.preis))}</td><td><button type="button" class="btn sm danger" onclick="delPos(${i})" title="Entfernen">✕</button></td></tr>`).join('')}
   </tbody></table></div><datalist id="einheiten"><option>Pauschal</option><option>Std.</option><option>km</option><option>Stück</option><option>Tag</option><option>Fahrt</option></datalist>`;
 }
-function setPos(i,k,v){
-  EDIT.pos[i][k] = (k==='Menge'||k==='Preis') ? (parseFloat(v)||0) : v;
-  if (k==='Menge'||k==='Preis'){ $('#pt'+i).textContent=eur(r2(EDIT.pos[i].Menge*EDIT.pos[i].Preis)); calcTotals(); }
-}
-function addPos(){ EDIT.pos.push({Beschreibung:'',Menge:1,Einheit:'Pauschal',Preis:0}); renderPos(); calcTotals(); }
-function delPos(i){ EDIT.pos.splice(i,1); if (!EDIT.pos.length) EDIT.pos.push({Beschreibung:'',Menge:1,Einheit:'Pauschal',Preis:0}); renderPos(); calcTotals(); }
-function calcTotals(){
-  const s=Number($('#d_Steuersatz').value), t=totalsOf(EDIT.pos,s);
-  $('#totals').innerHTML = s ? `<div><span>Netto</span><span>${eur(t.netto)}</span></div><div><span>USt ${s} %</span><span>${eur(t.steuer)}</span></div><div class="sum"><span>Gesamt</span><span>${eur(t.brutto)}</span></div>`
-                             : `<div class="sum"><span>Gesamtbetrag</span><span>${eur(t.brutto)}</span></div>`;
-}
-function quickKunde(){
-  const name=prompt('Name / Firma des neuen Kunden:'); if (!name || !name.trim()) return;
-  saveItem('kunden',null,{Title:name.trim()}).then(c => {
-    if (!c) return;
-    const sel=$('#d_KundeId'); if (!sel) return;
-    sel.insertAdjacentHTML('beforeend',`<option value="${c.id}">${esc(c.Title)}</option>`); sel.value=c.id;
-    toast('Kunde angelegt – Adresse bitte später unter „Kunden" ergänzen.');
-  });
-}
+function setPos(i,k,v){ EDIT.pos[i][k]=(k==='menge'||k==='preis')?(parseFloat(v)||0):v; if (k==='menge'||k==='preis'){ $('#pt'+i).textContent=eur(r2(EDIT.pos[i].menge*EDIT.pos[i].preis)); calcTotals(); } }
+function addPos(){ EDIT.pos.push({beschreibung:'',menge:1,einheit:'Pauschal',preis:0}); renderPos(); calcTotals(); }
+function delPos(i){ EDIT.pos.splice(i,1); if (!EDIT.pos.length) EDIT.pos.push({beschreibung:'',menge:1,einheit:'Pauschal',preis:0}); renderPos(); calcTotals(); }
+function calcTotals(){ const s=Number($('#d_steuersatz').value), t=totalsOf(EDIT.pos,s);
+  $('#totals').innerHTML=s?`<div><span>Netto</span><span>${eur(t.netto)}</span></div><div><span>USt ${s} %</span><span>${eur(t.steuer)}</span></div><div class="sum"><span>Gesamt</span><span>${eur(t.brutto)}</span></div>`:`<div class="sum"><span>Gesamtbetrag</span><span>${eur(t.brutto)}</span></div>`; }
 async function saveDoc(andPrint){
-  const type=EDIT.type, isR=type==='rechnungen', ed=EDIT;
-  const v=k => { const el=$('#d_'+k); return el ? el.value.trim() : undefined; };
-  const pos=ed.pos.filter(p => String(p.Beschreibung).trim() || Number(p.Preis));
-  if (!v('KundeId')) return toast('Bitte einen Kunden auswählen.',true);
+  const ed=EDIT, t=ed.t, isR=t==='rechnungen', v=k => { const el=$('#d_'+k); return el ? el.value.trim() : undefined; };
+  const pos=ed.pos.filter(p => String(p.beschreibung).trim() || Number(p.preis)).map(p => ({beschreibung:String(p.beschreibung).trim(),menge:Number(p.menge)||0,einheit:p.einheit||'',preis:Number(p.preis)||0}));
+  if (!v('kunde_id')) return toast('Bitte einen Kunden auswählen.',true);
   if (!pos.length) return toast('Bitte mindestens eine Position erfassen.',true);
-  const title=v('Title');
-  if (!ed.id && DB[type].some(x => x.Title===title)) return toast('Diese Nummer ist bereits vergeben.',true);
-  const satz=Number(v('Steuersatz'))||0, t=totalsOf(pos,satz);
-  const obj={Title:title, KundeId:v('KundeId'), Datum:v('Datum'), Status:v('Status'), Positionen:JSON.stringify(pos), Steuersatz:satz, Netto:t.netto, Steuer:t.steuer, Brutto:t.brutto, Notizen:v('Notizen')};
+  if (pos.some(p => !p.preis) && !confirm('Mindestens eine Position hat den Preis 0 €. Trotzdem speichern?')) return;
+  const nummer=v('nummer');
+  if (!ed.id && DB[t].some(x => x.nummer===nummer)) return toast('Diese Nummer ist bereits vergeben.',true);
+  const satz=Number(v('steuersatz'))||0, tt=totalsOf(pos,satz);
+  const obj={nummer,kunde_id:v('kunde_id'),datum:v('datum'),status:v('status'),positionen:pos,steuersatz:satz,netto:tt.netto,steuer:tt.steuer,brutto:tt.brutto,notizen:v('notizen')};
   if (isR){
-    obj.Leistungsdatum=v('Leistungsdatum'); obj.Faellig=v('Faellig');
-    if (ed.extra.AngebotId) obj.AngebotId=ed.extra.AngebotId;
-    if (ed.extra.AuftragId) obj.AuftragId=ed.extra.AuftragId;
-    const old=ed.id && DB.rechnungen.find(x => x.id===ed.id);
-    if (obj.Status==='Bezahlt') obj.BezahltAm=(old && old.BezahltAm) || todayISO();
-  } else obj.GueltigBis=v('GueltigBis');
-  const saved=await saveItem(type,ed.id,obj); if (!saved) return;
-  if (!ed.id && isR){
-    if (ed.extra.AuftragId) await saveItem('auftraege',String(ed.extra.AuftragId),{Status:'Abgerechnet'});
-    if (ed.extra.AngebotId) await saveItem('angebote',String(ed.extra.AngebotId),{Status:'Angenommen'});
+    obj.leistungsdatum=v('leistungsdatum'); obj.faellig=v('faellig');
+    if (ed.extra.angebot_id) obj.angebot_id=ed.extra.angebot_id; if (ed.extra.auftrag_id) obj.auftrag_id=ed.extra.auftrag_id;
+    const old=ed.id!=null && DB.rechnungen.find(x => same(x.id,ed.id));
+    if (obj.status==='Bezahlt') obj.bezahlt_am=(old && old.bezahlt_am)||todayISO();
+  } else { obj.gueltig_bis=v('gueltig_bis'); if (ed.extra.anfrage_id) obj.anfrage_id=ed.extra.anfrage_id; }
+  const saved=await saveItem(t,ed.id,obj); if (!saved) return;
+  if (!isR && obj.status==='Gesendet' && obj.anfrage_id){ const an=DB.anfragen.find(x => same(x.id,obj.anfrage_id)); if (an && ['Neu','In Bearbeitung'].includes(an.status)) await saveItem('anfragen',an.id,{status:'Angebot gesendet'}); }
+  if (isR && ed.id==null){
+    if (ed.extra.auftrag_id) await saveItem('auftraege',ed.extra.auftrag_id,{status:'Abgerechnet'});
+    if (ed.extra.angebot_id){ const an=DB.angebote.find(x => same(x.id,ed.extra.angebot_id)); if (an && an.status!=='Angenommen') await saveItem('angebote',an.id,{status:'Angenommen'}); }
   }
-  closeModal(); render(); toast('Gespeichert.');
-  if (andPrint) printDoc(type,saved.id);
+  closeModal(); rerender(); toast(!isR && obj.status==='Gesendet' ? 'Angebot gespeichert – der Kunde sieht es jetzt in seinem Kundenbereich.' : 'Gespeichert.');
+  if (andPrint) printDoc(t,saved.id);
 }
 
 /* ---------- Angebote ---------- */
 function tblAngebote(){
   const f=FILTER.angebote, q=f.q.toLowerCase();
-  const rows=DB.angebote.filter(a => (!f.status||a.Status===f.status) && (!q||[a.Title,kundeName(a.KundeId)].join(' ').toLowerCase().includes(q))).sort((a,b) => (b.Title||'').localeCompare(a.Title||''));
+  const rows=DB.angebote.filter(a => (!f.status||aStatus(a)===f.status) && (!q||[a.nummer,kundeName(a.kunde_id)].join(' ').toLowerCase().includes(q))).sort((a,b) => String(b.nummer).localeCompare(String(a.nummer)));
   if (!rows.length) return empty('Keine Angebote vorhanden.');
   return `<div class="table-wrap"><table><thead><tr><th>Nummer</th><th>Datum</th><th>Kunde</th><th>Gültig bis</th><th class="num">Betrag</th><th>Status</th><th></th></tr></thead><tbody>
-  ${rows.map(a => { const conv=DB.rechnungen.some(r => String(r.AngebotId)===a.id);
-    return `<tr><td>${esc(a.Title)}</td><td>${dDE(a.Datum)}</td><td>${esc(kundeName(a.KundeId))}</td><td>${dDE(a.GueltigBis)}</td><td class="num">${eur(a.Brutto)}</td><td>${badge(a.Status)}${conv?' <span class="hint">→ Rechnung</span>':''}</td>
-    <td><div class="actions"><button class="btn sm" onclick="printDoc('angebote','${a.id}')">PDF</button>${!conv && a.Status!=='Abgelehnt'?`<button class="btn sm" onclick="angebotZuRechnung('${a.id}')">→ Rechnung</button>`:''}
-    <button class="btn sm" onclick="openDoc('angebote','${a.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('angebote','${a.id}')">Löschen</button></div></td></tr>`; }).join('')}
-  </tbody></table></div>`;
+  ${rows.map(a => { const conv=DB.rechnungen.some(r => same(r.angebot_id,a.id)), hatAuftrag=a.anfrage_id && DB.auftraege.some(x => same(x.anfrage_id,a.anfrage_id));
+    return `<tr><td>${esc(a.nummer)}</td><td>${dDE(a.datum)}</td><td>${esc(kundeName(a.kunde_id))}</td><td>${dDE(a.gueltig_bis)}</td><td class="num">${eur(a.brutto)}</td><td>${badge(aStatus(a))}${a.beantwortet_am?`<div class="hint">am ${dtDE(a.beantwortet_am)}</div>`:''}${conv?'<div class="hint">→ Rechnung</div>':''}</td>
+    <td><div class="actions"><button class="btn sm" onclick="docAnsehen('angebote',${a.id})">Ansehen</button>
+    ${a.status==='Angenommen'&&!hatAuftrag?`<button class="btn sm" onclick="auftragAusAngebot(${a.id})">Auftrag</button>`:''}${!conv&&a.status!=='Abgelehnt'?`<button class="btn sm" onclick="angebotZuRechnung(${a.id})">→ Rechnung</button>`:''}
+    <button class="btn sm" onclick="openDoc('angebote',${a.id})">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('angebote',${a.id})">Löschen</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
 }
-function pageAngebote(){
+function adminAngebote(){
   const f=FILTER.angebote;
-  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('angebote','q',this.value)">
-    <select class="w-auto" onchange="setFilter('angebote','status',this.value)"><option value="">Alle Status</option>${opts(ANGEBOT_STATUS,f.status)}</select>
-    <span class="grow"></span><button class="btn pri" onclick="openDoc('angebote')">+ Neues Angebot</button></div>
-  <div class="card" style="padding:0"><div id="tbl">${tblAngebote()}</div></div>`;
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('angebote','q',this.value)"><select class="w-auto" onchange="setFilter('angebote','status',this.value)"><option value="">Alle Status</option>${opts([...ANGEBOT_STATUS,'Abgelaufen'],f.status)}</select>
+  <span class="grow"></span><button class="btn pri" onclick="openDoc('angebote')">+ Neues Angebot</button></div><div class="card" style="padding:0"><div id="tbl">${tblAngebote()}</div></div>`;
 }
-function angebotZuRechnung(id){
-  const a=DB.angebote.find(x => x.id===id); if (!a) return;
-  openDoc('rechnungen',null,{KundeId:a.KundeId, Positionen:a.Positionen, Steuersatz:a.Steuersatz, AngebotId:Number(a.id)});
+function angebotZuRechnung(id){ const a=DB.angebote.find(x => same(x.id,id)); if (!a) return; const auf=a.anfrage_id?DB.auftraege.find(x => same(x.anfrage_id,a.anfrage_id)):null;
+  openDoc('rechnungen',null,{kunde_id:a.kunde_id,positionen:clone(a.positionen),steuersatz:a.steuersatz,angebot_id:a.id,auftrag_id:auf?auf.id:null,leistungsdatum:auf?auf.datum:todayISO()}); }
+function auftragAusAngebot(id){
+  const a=DB.angebote.find(x => same(x.id,id)); if (!a) return;
+  const an=a.anfrage_id?DB.anfragen.find(x => same(x.id,a.anfrage_id)):null;
+  openForm('auftraege',null,{datum:(an&&an.wunschdatum)||todayISO(),titel:((an&&an.art)||'Transport')+' – '+kundeName(a.kunde_id),kunde_id:a.kunde_id,anfrage_id:a.anfrage_id,von:an?an.von_adresse:'',nach:an?an.nach_adresse:'',preis:a.netto,quelle:an?'Webseite':'Direkt',status:'Geplant'});
 }
 
 /* ---------- Rechnungen ---------- */
 function tblRechnungen(){
   const f=FILTER.rechnungen, q=f.q.toLowerCase();
-  const rows=DB.rechnungen.filter(r => (!f.status||rStatus(r)===f.status) && (!q||[r.Title,kundeName(r.KundeId)].join(' ').toLowerCase().includes(q))).sort((a,b) => (b.Title||'').localeCompare(a.Title||''));
+  const rows=DB.rechnungen.filter(r => (!f.status||rStatus(r)===f.status) && (!q||[r.nummer,kundeName(r.kunde_id)].join(' ').toLowerCase().includes(q))).sort((a,b) => String(b.nummer).localeCompare(String(a.nummer)));
   if (!rows.length) return empty('Keine Rechnungen vorhanden.');
-  const aktiv=rows.filter(r => r.Status!=='Storniert' && r.Status!=='Entwurf');
+  const aktiv=rows.filter(r => r.status!=='Storniert' && r.status!=='Entwurf');
   return `<div class="table-wrap"><table><thead><tr><th>Nummer</th><th>Datum</th><th>Kunde</th><th>Fällig</th><th class="num">Betrag</th><th>Status</th><th></th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td>${esc(r.Title)}</td><td>${dDE(r.Datum)}</td><td>${esc(kundeName(r.KundeId))}</td><td>${dDE(r.Faellig)}</td><td class="num">${eur(r.Brutto)}</td>
-    <td>${badge(rStatus(r))}${r.Status==='Bezahlt'&&r.BezahltAm?`<div class="hint">am ${dDE(r.BezahltAm)}</div>`:''}</td>
-    <td><div class="actions"><button class="btn sm" onclick="printDoc('rechnungen','${r.id}')">PDF</button>
-    ${r.Status==='Offen'?`<button class="btn sm" onclick="markPaid('${r.id}')">Bezahlt</button>`:''}
-    <button class="btn sm" onclick="openDoc('rechnungen','${r.id}')">Bearbeiten</button>
-    ${r.Status==='Offen'||r.Status==='Bezahlt'?`<button class="btn sm danger" onclick="stornieren('${r.id}')">Stornieren</button>`:''}
-    ${r.Status==='Entwurf'?`<button class="btn sm danger" onclick="deleteItem('rechnungen','${r.id}')">Löschen</button>`:''}</div></td></tr>`).join('')}
-  </tbody><tfoot><tr><td colspan="4">${aktiv.length} ausgestellt (ohne Entwürfe/Stornos)</td><td class="num">${eur(sum(aktiv,'Brutto'))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+  ${rows.map(r => `<tr><td>${esc(r.nummer)}</td><td>${dDE(r.datum)}</td><td>${esc(kundeName(r.kunde_id))}</td><td>${dDE(r.faellig)}</td><td class="num">${eur(r.brutto)}</td><td>${badge(rStatus(r))}${r.status==='Bezahlt'&&r.bezahlt_am?`<div class="hint">am ${dDE(r.bezahlt_am)}</div>`:''}</td>
+    <td><div class="actions"><button class="btn sm" onclick="printDoc('rechnungen',${r.id})">PDF</button>${r.status==='Offen'?`<button class="btn sm" onclick="markPaid(${r.id})">Bezahlt</button>`:''}<button class="btn sm" onclick="openDoc('rechnungen',${r.id})">Bearbeiten</button>
+    ${r.status==='Offen'||r.status==='Bezahlt'?`<button class="btn sm danger" onclick="stornieren(${r.id})">Stornieren</button>`:''}${r.status==='Entwurf'?`<button class="btn sm danger" onclick="deleteItem('rechnungen',${r.id})">Löschen</button>`:''}</div></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="4">${aktiv.length} ausgestellt</td><td class="num">${eur(sum(aktiv,'brutto'))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
 }
-function pageRechnungen(){
+function adminRechnungen(){
   const f=FILTER.rechnungen;
-  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('rechnungen','q',this.value)">
-    <select class="w-auto" onchange="setFilter('rechnungen','status',this.value)"><option value="">Alle Status</option>${opts([...RECHNUNG_STATUS,'Überfällig'],f.status)}</select>
-    <span class="grow"></span><button class="btn pri" onclick="openDoc('rechnungen')">+ Neue Rechnung</button></div>
-  <div class="card" style="padding:0"><div id="tbl">${tblRechnungen()}</div></div>`;
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('rechnungen','q',this.value)"><select class="w-auto" onchange="setFilter('rechnungen','status',this.value)"><option value="">Alle Status</option>${opts([...RECHNUNG_STATUS,'Überfällig'],f.status)}</select>
+  <span class="grow"></span><button class="btn pri" onclick="openDoc('rechnungen')">+ Neue Rechnung</button></div><div class="card" style="padding:0"><div id="tbl">${tblRechnungen()}</div></div>`;
 }
 async function markPaid(id){
-  const r=DB.rechnungen.find(x => x.id===id); if (!r) return;
-  const inp=prompt(`Zahlungseingang für ${r.Title} (${eur(r.Brutto)}) am:`, dDE(todayISO())); if (inp===null) return;
+  const r=DB.rechnungen.find(x => same(x.id,id)); if (!r) return;
+  const inp=prompt(`Zahlungseingang für ${r.nummer} (${eur(r.brutto)}) am:`,dDE(todayISO())); if (inp===null) return;
   const iso=parseDE(inp); if (!iso) return toast('Bitte Datum im Format TT.MM.JJJJ eingeben.',true);
-  if (await saveItem('rechnungen',id,{Status:'Bezahlt', BezahltAm:iso})){ render(); toast('Als bezahlt markiert.'); }
+  if (await saveItem('rechnungen',id,{status:'Bezahlt',bezahlt_am:iso})){ rerender(); toast('Als bezahlt markiert.'); }
 }
 async function stornieren(id){
-  const r=DB.rechnungen.find(x => x.id===id); if (!r) return;
-  if (!confirm(`Rechnung ${r.Title} stornieren? Die Rechnung bleibt zur Nachvollziehbarkeit erhalten.`)) return;
-  const note=(r.Notizen?r.Notizen+'\n':'')+'Storniert am '+dDE(todayISO());
-  if (await saveItem('rechnungen',id,{Status:'Storniert', Notizen:note})){ render(); toast('Rechnung storniert.'); }
+  const r=DB.rechnungen.find(x => same(x.id,id)); if (!r) return;
+  if (!confirm(`Rechnung ${r.nummer} stornieren? Sie bleibt zur Nachvollziehbarkeit erhalten.`)) return;
+  if (await saveItem('rechnungen',id,{status:'Storniert',notizen:(r.notizen?r.notizen+'\n':'')+'Storniert am '+dDE(todayISO())})){ rerender(); toast('Rechnung storniert.'); }
 }
 
 /* ---------- Ausgaben ---------- */
-const vst = a => { const s=Number(a.MwStSatz)||0, b=Number(a.Betrag)||0; return r2(b-b/(1+s/100)); };
+const vst = a => { const s=Number(a.mwst_satz)||0, b=Number(a.betrag)||0; return r2(b-b/(1+s/100)); };
 function tblAusgaben(){
   const f=FILTER.ausgaben, q=f.q.toLowerCase();
-  const rows=DB.ausgaben.filter(a => (!f.year||yearOf(a.Datum)===Number(f.year)) && (!f.kat||a.Kategorie===f.kat) && (!q||[a.Title,a.Kategorie,a.Notizen].join(' ').toLowerCase().includes(q)))
-    .sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
+  const rows=DB.ausgaben.filter(a => (!f.year||yearOf(a.datum)===Number(f.year)) && (!f.kat||a.kategorie===f.kat) && (!q||[a.titel,a.kategorie,a.notizen].join(' ').toLowerCase().includes(q))).sort((a,b) => String(b.datum||'').localeCompare(String(a.datum||'')));
   if (!rows.length) return empty('Keine Ausgaben gefunden.');
-  const byKat={}; rows.forEach(a => byKat[a.Kategorie]=(byKat[a.Kategorie]||0)+(Number(a.Betrag)||0));
-  const total=sum(rows,'Betrag');
+  const byKat={}; rows.forEach(a => byKat[a.kategorie]=(byKat[a.kategorie]||0)+(Number(a.betrag)||0)); const total=sum(rows,'betrag');
   return `<div class="table-wrap"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th>Kategorie</th><th>Zahlungsart</th><th class="num">Betrag</th><th class="num">darin MwSt</th><th></th></tr></thead><tbody>
-  ${rows.map(a => `<tr><td>${dDE(a.Datum)}</td><td>${esc(a.Title)}</td><td>${esc(a.Kategorie)}</td><td>${esc(a.Zahlungsart)}</td><td class="num">${eur(a.Betrag)}</td><td class="num">${eur(vst(a))}</td>
-    <td><div class="actions"><button class="btn sm" onclick="openForm('ausgaben','${a.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('ausgaben','${a.id}')">Löschen</button></div></td></tr>`).join('')}
+  ${rows.map(a => `<tr><td>${dDE(a.datum)}</td><td>${esc(a.titel)}</td><td>${esc(a.kategorie)}</td><td>${esc(a.zahlungsart)}</td><td class="num">${eur(a.betrag)}</td><td class="num">${eur(vst(a))}</td><td><div class="actions"><button class="btn sm" onclick="openForm('ausgaben',${a.id})">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('ausgaben',${a.id})">Löschen</button></div></td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="4">${rows.length} Belege</td><td class="num">${eur(total)}</td><td class="num">${eur(rows.reduce((s,a) => s+vst(a),0))}</td><td></td></tr></tfoot></table></div>
-  <div style="padding:16px 18px;border-top:1px solid var(--line)"><h3 style="margin:0 0 10px;font-size:14px">Nach Kategorie</h3>
-  ${Object.entries(byKat).sort((a,b) => b[1]-a[1]).map(([k,v]) => `<div style="display:flex;gap:12px;align-items:center;margin:4px 0"><span style="width:170px">${esc(k)}</span><div class="progress" style="flex:1;margin:0"><div style="width:${total?v/total*100:0}%;background:var(--acc)"></div></div><span class="num" style="width:110px;text-align:right">${eur(v)}</span></div>`).join('')}</div>`;
+  <div style="padding:16px 18px;border-top:1px solid var(--line)"><h3 style="margin:0 0 10px;font-size:16px">Nach Kategorie</h3>
+  ${Object.entries(byKat).sort((a,b) => b[1]-a[1]).map(([k,v]) => `<div style="display:flex;gap:12px;align-items:center;margin:4px 0"><span style="width:170px">${esc(k)}</span><div class="progress" style="flex:1;margin:0"><div style="width:${total?v/total*100:0}%;background:var(--acc)"></div></div><span style="width:110px;text-align:right">${eur(v)}</span></div>`).join('')}</div>`;
 }
-function pageAusgaben(){
-  const f=FILTER.ausgaben;
-  const years=[...new Set([new Date().getFullYear(), ...DB.ausgaben.map(a => yearOf(a.Datum))].filter(Boolean))].sort((a,b) => b-a);
-  return `<div class="toolbar"><input style="max-width:280px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('ausgaben','q',this.value)">
-    <select class="w-auto" onchange="setFilter('ausgaben','year',this.value)"><option value="">Alle Jahre</option>${opts(years,f.year)}</select>
-    <select class="w-auto" onchange="setFilter('ausgaben','kat',this.value)"><option value="">Alle Kategorien</option>${opts(AUSGABE_KAT,f.kat)}</select>
-    <span class="grow"></span><button class="btn pri" onclick="openForm('ausgaben')">+ Neue Ausgabe</button></div>
-  <div class="card" style="padding:0"><div id="tbl">${tblAusgaben()}</div></div>
-  <p class="hint">Belege (Kassenzettel, Rechnungen) bitte zusätzlich aufbewahren – z. B. als PDF in der SharePoint-Dokumentbibliothek „Belege".</p>`;
+function adminAusgaben(){
+  const f=FILTER.ausgaben, years=[...new Set([new Date().getFullYear(),...DB.ausgaben.map(a => yearOf(a.datum))].filter(Boolean))].sort((a,b) => b-a);
+  return `<div class="toolbar"><input style="max-width:280px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('ausgaben','q',this.value)"><select class="w-auto" onchange="setFilter('ausgaben','year',this.value)"><option value="">Alle Jahre</option>${opts(years,f.year)}</select>
+  <select class="w-auto" onchange="setFilter('ausgaben','kat',this.value)"><option value="">Alle Kategorien</option>${opts(AUSGABE_KAT,f.kat)}</select><span class="grow"></span><button class="btn pri" onclick="openForm('ausgaben')">+ Neue Ausgabe</button></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblAusgaben()}</div></div><p class="hint">Belege (Kassenzettel, Eingangsrechnungen) zusätzlich aufbewahren, z. B. als PDF in OneDrive/SharePoint.</p>`;
 }
-const TABLES = { auftraege:tblAuftraege, kunden:tblKunden, angebote:tblAngebote, rechnungen:tblRechnungen, ausgaben:tblAusgaben };
+const TABLES={anfragen:tblAnfragen,auftraege:tblAuftraege,kunden:tblKunden,angebote:tblAngebote,rechnungen:tblRechnungen,ausgaben:tblAusgaben};
 
-/* ---------- Druck / PDF ---------- */
-function printDoc(type,id){
-  const d=DB[type].find(x => x.id===id); if (!d) return;
-  const isR=type==='rechnungen', F=FIRMA, k=DB.kunden.find(x => x.id===String(d.KundeId))||{};
-  const pos=safeJSON(d.Positionen,[]), satz=Number(d.Steuersatz)||0;
-  const ort=[F.PLZ,F.Ort].filter(Boolean).join(' ');
-  const absender=[F.Firmenname+(F.Inhaber?' · '+F.Inhaber:''),F.Strasse,ort].filter(Boolean).join(' · ');
-  const meta=[[isR?'Rechnungsnr.':'Angebotsnr.',d.Title],[isR?'Rechnungsdatum':'Datum',dDE(d.Datum)]];
-  if (isR) meta.push(['Leistungsdatum',dDE(d.Leistungsdatum)]);
-  meta.push(['Kundennr.','K-'+(k.id||'')]);
-  if (isR && d.Faellig) meta.push(['Zahlbar bis',dDE(d.Faellig)]);
-  if (!isR && d.GueltigBis) meta.push(['Gültig bis',dDE(d.GueltigBis)]);
-  const html=`<div class="doc">
-    <div class="doc-head"><div class="doc-name">${esc(F.Firmenname)}</div>${F.Inhaber?`<div>Inhaber: ${esc(F.Inhaber)}</div>`:''}<div>${esc(F.Strasse)}</div><div>${esc(ort)}</div>${F.Telefon?`<div>Tel. ${esc(F.Telefon)}</div>`:''}${F.Email?`<div>${esc(F.Email)}</div>`:''}${F.Webseite?`<div>${esc(F.Webseite)}</div>`:''}</div>
-    <div class="doc-top"><div class="doc-addr"><div class="doc-sender">${esc(absender)}</div><div>${esc(k.Title||'')}</div>${k.Ansprechpartner?`<div>${esc(k.Ansprechpartner)}</div>`:''}<div>${esc(k.Strasse||'')}</div><div>${esc([k.PLZ,k.Ort].filter(Boolean).join(' '))}</div></div>
-      <table class="doc-meta"><tbody>${meta.map(m => `<tr><td>${esc(m[0])}</td><td><b>${esc(m[1])}</b></td></tr>`).join('')}</tbody></table></div>
-    <h1>${isR?'Rechnung':'Angebot'} ${esc(d.Title)}</h1>
-    <p>${esc(isR?F.Rechnungseinleitung:F.Angebotstext)}</p>
-    <table class="items"><thead><tr><th>Pos.</th><th>Beschreibung</th><th style="text-align:right">Menge</th><th>Einheit</th><th style="text-align:right">Einzelpreis</th><th style="text-align:right">Gesamt</th></tr></thead><tbody>
-    ${pos.map((p,i) => `<tr><td>${i+1}</td><td>${esc(p.Beschreibung)}</td><td style="text-align:right">${num(p.Menge,Number(p.Menge)%1?2:0)}</td><td>${esc(p.Einheit)}</td><td style="text-align:right">${eur(p.Preis)}</td><td style="text-align:right">${eur(r2(p.Menge*p.Preis))}</td></tr>`).join('')}
-    </tbody></table>
-    <div class="dtot">${satz?`<div><span>Nettobetrag</span><span>${eur(d.Netto)}</span></div><div><span>zzgl. USt ${satz} %</span><span>${eur(d.Steuer)}</span></div>`:''}<div class="sum"><span>${isR?'Rechnungsbetrag':'Angebotssumme'}</span><span>${eur(d.Brutto)}</span></div></div>
-    ${!satz && F.Kleinunternehmer?'<p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>':''}
-    ${d.Notizen && d.Status!=='Storniert'?`<p>${esc(d.Notizen).replace(/\n/g,'<br>')}</p>`:''}
-    ${isR ? `<p>Bitte überweisen Sie den Betrag von <b>${eur(d.Brutto)}</b>${d.Faellig?' bis zum <b>'+dDE(d.Faellig)+'</b>':''} unter Angabe der Rechnungsnummer <b>${esc(d.Title)}</b> auf das unten genannte Konto.</p><p>${esc(F.Rechnungstext)}</p>`
-          : `<p>Ich freue mich auf Ihren Auftrag.</p>`}
-    <p>Mit freundlichen Grüßen<br>${esc(F.Inhaber||F.Firmenname)}</p>
-    <div class="doc-foot">
-      <div><b>${esc(F.Firmenname)}</b>${F.Inhaber?'<br>Inh. '+esc(F.Inhaber):''}<br>${esc(F.Strasse)}<br>${esc(ort)}</div>
-      <div>${F.Telefon?'Tel. '+esc(F.Telefon)+'<br>':''}${F.Email?esc(F.Email)+'<br>':''}${esc(F.Webseite||'')}</div>
-      <div>${F.Bank?esc(F.Bank)+'<br>':''}${F.IBAN?'IBAN '+esc(F.IBAN)+'<br>':''}${F.BIC?'BIC '+esc(F.BIC):''}</div>
-      <div>${F.Steuernummer?'Steuernr. '+esc(F.Steuernummer)+'<br>':''}${F.UstId?'USt-IdNr. '+esc(F.UstId):''}</div>
-    </div></div>`;
-  $('#print-area').innerHTML=html;
-  const missing=['Strasse','Ort','IBAN'].filter(x => !F[x]).concat(F.Steuernummer||F.UstId?[]:['Steuernummer']);
-  if (isR && missing.length) toast('Hinweis: Firmendaten unvollständig ('+missing.join(', ')+') – bitte unter „Admin" ergänzen.',true);
-  const old=document.title; document.title=(isR?'Rechnung ':'Angebot ')+d.Title+' '+(k.Title||'');
-  setTimeout(() => { window.print(); document.title=old; }, 60);
-}
-
-/* ---------- EÜR-Export & Datensicherung ---------- */
-function exportEUR(y){
-  const rows=[['Typ','Datum','Beleg','Beschreibung','Kategorie','Betrag brutto','darin USt/Vorsteuer']];
-  einnahmenListe(y).sort((a,b) => a.Datum.localeCompare(b.Datum)).forEach(e => rows.push(['Einnahme',dDE(e.Datum),e.Beleg,e.Text,'Betriebseinnahmen',num(e.Betrag),num(e.Steuer)]));
-  DB.ausgaben.filter(a => yearOf(a.Datum)===y).sort((a,b) => a.Datum.localeCompare(b.Datum)).forEach(a => rows.push(['Ausgabe',dDE(a.Datum),a.Notizen||'',a.Title,a.Kategorie,num(-(Number(a.Betrag)||0)),num(vst(a))]));
-  const csv='﻿'+rows.map(r => r.map(c => `"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
-  download(`STL_EUER_${y}.csv`,csv,'text/csv;charset=utf-8');
-}
-function exportBackup(){
-  download(`STL_Sicherung_${todayISO()}.json`, JSON.stringify({app:'STL Verwaltung', version:1, exportiert:new Date().toISOString(), firma:FIRMA, data:DB},null,2), 'application/json');
-}
-async function importBackup(input){
-  const file=input.files[0]; input.value=''; if (!file) return;
-  const b=safeJSON(await file.text(),null);
-  if (!b || !b.data) return toast('Ungültige Sicherungsdatei.',true);
-  const n=['kunden','auftraege','angebote','rechnungen','ausgaben'].reduce((s,e) => s+(b.data[e]||[]).length,0);
-  if (!confirm(`Sicherung einspielen? Es werden ${n} Datensätze zusätzlich angelegt (${backend.label()}). Vorhandene Daten bleiben erhalten.`)) return;
-  busy(true);
-  const map={kunden:{}, auftraege:{}, angebote:{}}; let done=0;
-  try {
-    for (const ent of ['kunden','auftraege','angebote','rechnungen','ausgaben']){
-      for (const it of (b.data[ent]||[])){
-        const o={...it}, oldId=o.id; delete o.id;
-        if (o.KundeId!=null && o.KundeId!=='') o.KundeId=map.kunden[String(o.KundeId)] ?? null;
-        if (ent==='rechnungen'){
-          if (o.AngebotId) o.AngebotId=map.angebote[String(o.AngebotId)] ?? null;
-          if (o.AuftragId) o.AuftragId=map.auftraege[String(o.AuftragId)] ?? null;
-        }
-        const c=await backend.create(ent,o);
-        if (map[ent]) map[ent][String(oldId)]=Number(c.id);
-        DB[ent].push(c); done++;
-        if (done%10===0) toast(`Import läuft … ${done}/${n}`);
-      }
-    }
-    if (b.firma) await saveFirma(b.firma);
-    toast(`Sicherung eingespielt (${done} Datensätze).`); render();
-  } catch(e){ toast(`Import nach ${done} Datensätzen abgebrochen: ${e.message}`,true); render(); }
-  finally { busy(false); }
-}
-async function seedDemo(){
-  if (!(backend instanceof LocalBackend)) return;
-  const t=todayISO(), y=t.slice(0,4), d=n => addDays(t,n);
-  const k1=await backend.create('kunden',{Title:'Möbelhaus Rheinland GmbH',Ansprechpartner:'Frau Schneider',Strasse:'Industriestr. 12',PLZ:'50126',Ort:'Bergheim',Telefon:'02271 123456',Email:'info@moebel-rheinland.example'});
-  const k2=await backend.create('kunden',{Title:'Thomas Becker',Strasse:'Lindenweg 4',PLZ:'50667',Ort:'Köln',Telefon:'0171 2345678'});
-  const k3=await backend.create('kunden',{Title:'Kanzlei Weber & Partner',Ansprechpartner:'Herr Weber',Strasse:'Ringstr. 88',PLZ:'41460',Ort:'Neuss',Email:'buero@weber.example'});
-  await backend.create('auftraege',{Title:'Sofa-Lieferung',Datum:d(-40),KundeId:k1.id,Von:'Bergheim',Nach:'Kerpen',Km:24,Preis:120,Quelle:'Direkt',Status:'Abgerechnet'});
-  await backend.create('auftraege',{Title:'Maxmove: Waschmaschine',Datum:d(-25),Von:'Köln-Ehrenfeld',Nach:'Pulheim',Km:18,Preis:65,Quelle:'Maxmove',Status:'Bezahlt'});
-  await backend.create('auftraege',{Title:'Maxmove: Küchenmöbel',Datum:d(-12),Von:'Frechen',Nach:'Hürth',Km:15,Preis:85,Quelle:'Maxmove',Status:'Bezahlt'});
-  await backend.create('auftraege',{Title:'Umzug 1-Zimmer-Wohnung',Datum:d(-3),KundeId:k2.id,Von:'Köln',Nach:'Bergheim',Km:31,Preis:280,Quelle:'Check24',Status:'Erledigt'});
-  await backend.create('auftraege',{Title:'Aktentransport Archiv',Datum:d(5),KundeId:k3.id,Von:'Neuss',Nach:'Düsseldorf',Km:14,Preis:190,Quelle:'Empfehlung',Status:'Geplant'});
-  const an=await backend.create('angebote',{Title:'AN-'+y+'-0001',KundeId:k3.id,Datum:d(-8),GueltigBis:d(22),Status:'Gesendet',Positionen:JSON.stringify([{Beschreibung:'Aktentransport Neuss → Düsseldorf inkl. Hebebühne',Menge:1,Einheit:'Pauschal',Preis:190}]),Steuersatz:0,Netto:190,Steuer:0,Brutto:190});
-  void an;
-  await backend.create('rechnungen',{Title:'RE-'+y+'-0001',KundeId:k1.id,Datum:d(-38),Leistungsdatum:d(-40),Faellig:d(-24),Status:'Bezahlt',BezahltAm:d(-30),Positionen:JSON.stringify([{Beschreibung:'Sofa-Lieferung Bergheim → Kerpen',Menge:1,Einheit:'Pauschal',Preis:120}]),Steuersatz:0,Netto:120,Steuer:0,Brutto:120,AuftragId:4});
-  await backend.create('rechnungen',{Title:'RE-'+y+'-0002',KundeId:k2.id,Datum:d(-20),Leistungsdatum:d(-21),Faellig:d(-6),Status:'Offen',Positionen:JSON.stringify([{Beschreibung:'Transport Einzelmöbel',Menge:2,Einheit:'Std.',Preis:55}]),Steuersatz:0,Netto:110,Steuer:0,Brutto:110});
-  await backend.create('ausgaben',{Title:'Diesel',Datum:d(-30),Kategorie:'Kraftstoff',Betrag:92.4,MwStSatz:19,Zahlungsart:'Karte'});
-  await backend.create('ausgaben',{Title:'Diesel',Datum:d(-10),Kategorie:'Kraftstoff',Betrag:88.1,MwStSatz:19,Zahlungsart:'Karte'});
-  await backend.create('ausgaben',{Title:'Kfz-Versicherung Renault Master (Monat)',Datum:d(-15),Kategorie:'Versicherung',Betrag:96,MwStSatz:0,Zahlungsart:'Lastschrift'});
-  await backend.create('ausgaben',{Title:'Spanngurte & Decken',Datum:d(-35),Kategorie:'Sonstiges',Betrag:54.9,MwStSatz:19,Zahlungsart:'Karte'});
-  store.set('stl_demo_seeded','1');
-  await loadAll();
-}
-
-/* ---------- Admin ---------- */
-function pageAdmin(){
-  const F=FIRMA;
-  const fld=(k,l,t='text') => `<label class="f">${esc(l)}<input id="a_${k}" type="${t}" value="${esc(F[k]??'')}"></label>`;
-  const ta=(k,l) => `<label class="f full">${esc(l)}<textarea id="a_${k}">${esc(F[k]??'')}</textarea></label>`;
-  const isDemo=backend instanceof LocalBackend;
-  const counts=['kunden','auftraege','angebote','rechnungen','ausgaben'].map(e => `${ENT_LABEL[e]}: ${DB[e].length}`).join(' · ');
-  const years=[...new Set([new Date().getFullYear(), ...DB.rechnungen.map(r => yearOf(r.Datum)), ...DB.ausgaben.map(a => yearOf(a.Datum))].filter(Boolean))].sort((a,b) => b-a);
-  return `
-  <div class="card"><h3>Firmendaten</h3><p class="hint" style="margin-top:-6px">Erscheinen auf Rechnungen und Angeboten (Pflichtangaben nach § 14 UStG: Name, Anschrift, Steuernummer oder USt-IdNr.).</p>
-    <div class="form-grid">${fld('Firmenname','Firmenname *')}${fld('Inhaber','Inhaber/in')}${fld('Strasse','Straße und Hausnummer')}
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px">${fld('PLZ','PLZ')}${fld('Ort','Ort')}</div>
-      ${fld('Telefon','Telefon','tel')}${fld('Email','E-Mail','email')}${fld('Webseite','Webseite')}${fld('Steuernummer','Steuernummer')}
-      ${fld('UstId','USt-IdNr. (falls vorhanden)')}${fld('Bank','Bank')}${fld('IBAN','IBAN')}${fld('BIC','BIC')}</div></div>
+/* ---------- Einstellungen ---------- */
+function adminEinstellungen(){
+  const F=FIRMA, fld=(k,l,t='text') => `<label class="f">${esc(l)}<input id="a_${k}" type="${t}" value="${esc(F[k]??'')}"></label>`, ta=(k,l) => `<label class="f full">${esc(l)}<textarea id="a_${k}">${esc(F[k]??'')}</textarea></label>`;
+  const years=[...new Set([new Date().getFullYear(),...DB.rechnungen.map(r => yearOf(r.datum)),...DB.ausgaben.map(a => yearOf(a.datum))].filter(Boolean))].sort((a,b) => b-a);
+  const konten=DB.kunden.filter(k => k.user_id).map(k => ({k,p:DB.profiles.find(p => p.id===k.user_id)})).filter(x => x.p);
+  return `<div class="card"><h3>Firmendaten</h3><p class="hint" style="margin-top:-6px">Erscheinen auf der Webseite, im Impressum sowie auf Angeboten und Rechnungen (Pflichtangaben § 14 UStG).</p>
+    <div class="form-grid">${fld('Firmenname','Firmenname *')}${fld('Untertitel','Untertitel (Webseite)')}${fld('Inhaber','Inhaber/in')}${fld('Strasse','Straße und Hausnummer')}${fld('PLZ','PLZ')}${fld('Ort','Ort')}
+    ${fld('Telefon','Telefon','tel')}${fld('Email','E-Mail','email')}${fld('Webseite','Webseite')}${fld('Einsatzgebiet','Einsatzgebiet (z. B. ca. 150 km)')}${fld('Steuernummer','Steuernummer')}${fld('UstId','USt-IdNr. (falls vorhanden)')}${fld('Bank','Bank')}${fld('IBAN','IBAN')}${fld('BIC','BIC')}</div></div>
   <div class="card"><h3>Steuer, Nummern & Texte</h3><div class="form-grid">
-      <label class="chk full"><input type="checkbox" id="a_Kleinunternehmer" ${F.Kleinunternehmer?'checked':''}> Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf Rechnungen)</label>
-      ${fld('UstSatz','Standard-USt-Satz (%) – nur ohne Kleinunternehmerregelung','number')}${fld('Umsatzgrenze','Kleinunternehmer-Grenze (€)','number')}
-      ${fld('Zahlungsziel','Zahlungsziel (Tage)','number')}${fld('AngebotGueltig','Angebote gültig (Tage)','number')}
-      ${fld('PraefixRechnung','Präfix Rechnungsnummer')}${fld('PraefixAngebot','Präfix Angebotsnummer')}
-      ${ta('Rechnungseinleitung','Einleitung Rechnung')}${ta('Rechnungstext','Schlusstext Rechnung')}${ta('Angebotstext','Einleitung Angebot')}</div>
-    <div class="form-foot"><button class="btn pri" onclick="saveAdmin()">Firmendaten speichern</button></div></div>
-  ${connectionCard()}
-  <div class="card"><h3>Datensicherung & Export</h3>
-    <div class="toolbar"><button class="btn" onclick="exportBackup()">Sicherung herunterladen (JSON)</button>
-      <label class="btn">Sicherung einspielen …<input type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)"></label>
-      <select class="w-auto" id="eurYear">${opts(years,new Date().getFullYear())}</select><button class="btn" onclick="exportEUR(Number($('#eurYear').value))">EÜR-Export (CSV für Steuerberater)</button></div>
-    ${isDemo?`<div class="toolbar"><button class="btn" onclick="seedDemo().then(()=>{render();toast('Beispieldaten geladen.')})">Beispieldaten laden</button><button class="btn danger" onclick="wipeDemo()">Alle Demo-Daten löschen</button></div>`:''}
-    <p class="hint">Umzug Demo → SharePoint: im Demo-Modus Sicherung herunterladen, auf SharePoint umstellen, Sicherung einspielen.</p></div>
-  <div class="card"><h3>Info</h3><dl class="kv"><dt>Speicher</dt><dd>${esc(backend.label())}${!isDemo?' – '+esc(CONFIG.siteUrl):''}</dd><dt>Angemeldet</dt><dd>${esc(backend.userName()||'—')}</dd><dt>Datensätze</dt><dd>${counts}</dd></dl></div>`;
+    <label class="chk full"><input type="checkbox" id="a_Kleinunternehmer" ${F.Kleinunternehmer?'checked':''}><span>Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer)</span></label>
+    ${fld('UstSatz','Standard-USt-Satz (%)','number')}${fld('Umsatzgrenze','Kleinunternehmer-Grenze (€)','number')}${fld('Zahlungsziel','Zahlungsziel (Tage)','number')}${fld('AngebotGueltig','Angebote gültig (Tage)','number')}
+    ${fld('PraefixRechnung','Präfix Rechnungsnummer')}${fld('PraefixAngebot','Präfix Angebotsnummer')}${ta('Rechnungseinleitung','Einleitung Rechnung')}${ta('Rechnungstext','Schlusstext Rechnung')}${ta('Angebotstext','Einleitung Angebot')}</div>
+    <div class="form-foot"><button class="btn pri" onclick="saveAdmin()">Speichern</button></div></div>
+  <div class="card"><h3>Benutzer & Rollen</h3><p class="hint" style="margin-top:-6px">Admins sehen Dashboard und Verwaltung. Kunden sehen nur ihre eigenen Anfragen, Angebote und Rechnungen.</p>
+    ${konten.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th></th></tr></thead><tbody>${konten.map(({k,p}) => `<tr><td>${esc(k.name)}</td><td>${esc(k.email)}</td><td>${badge(p.rolle==='admin'?'Admin':'Kunde')}</td><td><div class="actions">${p.id===USER.id?'<span class="hint">Sie</span>':`<button class="btn sm" onclick="setRolle('${esc(p.id)}','${p.rolle==='admin'?'kunde':'admin'}')">${p.rolle==='admin'?'Admin entfernen':'Zum Admin machen'}</button>`}</div></td></tr>`).join('')}</tbody></table></div>`:empty('Noch keine registrierten Benutzer.')}</div>
+  <div class="card"><h3>Export</h3><div class="toolbar"><button class="btn" onclick="exportBackup()">Datensicherung (JSON)</button><select class="w-auto" id="eurYear">${opts(years,new Date().getFullYear())}</select><button class="btn" onclick="exportEUR(Number($('#eurYear').value))">EÜR-Export (CSV)</button></div></div>
+  <div class="card"><h3>Info</h3><dl class="kv"><dt>Datenbank</dt><dd>${backend.isDemo?'Demo-Modus (nur dieser Browser)':'Supabase – '+esc(CONFIG.supabaseUrl)}</dd><dt>Angemeldet</dt><dd>${esc(USER.email)}</dd></dl></div>`;
 }
-function connectionCard(){
-  const c=CONFIG, redirect=location.origin+location.pathname;
-  return `<div class="card"><h3>Datenbank-Verbindung</h3><div class="form-grid">
-    <label class="f">Speicherort<select id="c_mode"><option value="demo"${c.mode!=='sharepoint'?' selected':''}>Demo (nur dieser Browser)</option><option value="sharepoint"${c.mode==='sharepoint'?' selected':''}>SharePoint (Microsoft 365)</option></select></label>
-    <label class="f">SharePoint-Site-URL<input id="c_siteUrl" value="${esc(c.siteUrl)}" placeholder="https://firma.sharepoint.com/sites/STL-Verwaltung"></label>
-    <label class="f">Tenant-ID (Verzeichnis-ID)<input id="c_tenantId" value="${esc(c.tenantId)}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
-    <label class="f">Client-ID (Anwendungs-ID)<input id="c_clientId" value="${esc(c.clientId)}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
-    <div class="full hint">Umleitungs-URI für die App-Registrierung (Plattform „Single-Page-Anwendung"): <b>${esc(redirect)}</b><br>
-    Die Einstellungen gelten für diesen Browser. Für alle Geräte trägst du sie in <code>index.html</code> unter <code>DEFAULT_CONFIG</code> ein.</div></div>
-    <div class="form-foot"><button class="btn" onclick="testConnection()">Verbindung testen</button><button class="btn pri" onclick="saveConnection()">Speichern & neu laden</button></div></div>`;
-}
-function readConn(){ return { mode:$('#c_mode').value, siteUrl:$('#c_siteUrl').value.trim().replace(/\/+$/,''), tenantId:$('#c_tenantId').value.trim(), clientId:$('#c_clientId').value.trim() }; }
-function saveConnection(){ CONFIG={...CONFIG, ...readConn()}; store.set('stl_config',JSON.stringify(CONFIG)); location.reload(); }
-async function testConnection(){
-  const c=readConn();
-  if (c.mode!=='sharepoint') return toast('Demo-Modus benötigt keine Verbindung.');
-  busy(true);
-  try {
-    const gb=new GraphBackend(c); await gb.init(); if (gb.needsLogin()) await gb.login();
-    await gb.site();
-    const res=[];
-    for (const ent of Object.keys(LISTS)){ try { await gb.g(gb.lp(ent)+'?$select=id'); res.push('✓ '+LISTS[ent]); } catch(e){ res.push('✗ '+LISTS[ent]); } }
-    const ok=res.every(r => r.startsWith('✓'));
-    toast((ok?'Verbindung OK: ':'Site gefunden, aber Listen fehlen: ')+res.join('  '), !ok);
-  } catch(e){ toast('Verbindung fehlgeschlagen: '+e.message,true); }
-  finally { busy(false); }
+BADGE.Admin='b-pri';
+async function setRolle(uid,rolle){
+  if (!confirm(rolle==='admin'?'Diesem Benutzer Admin-Rechte geben? Er sieht dann alle Kunden, Rechnungen und Einnahmen.':'Admin-Rechte entfernen?')) return;
+  const r=await saveItem('profiles',uid,{rolle}); if (r){ rerender(); toast('Rolle geändert.'); }
 }
 async function saveAdmin(){
-  const g=k => $('#a_'+k).value.trim();
-  const obj={};
-  ['Firmenname','Inhaber','Strasse','PLZ','Ort','Telefon','Email','Webseite','Steuernummer','UstId','Bank','BIC','PraefixRechnung','PraefixAngebot','Rechnungseinleitung','Rechnungstext','Angebotstext'].forEach(k => obj[k]=g(k));
+  const g=k => $('#a_'+k).value.trim(), obj={...FIRMA};
+  ['Firmenname','Untertitel','Inhaber','Strasse','PLZ','Ort','Telefon','Email','Webseite','Einsatzgebiet','Steuernummer','UstId','Bank','BIC','PraefixRechnung','PraefixAngebot','Rechnungseinleitung','Rechnungstext','Angebotstext'].forEach(k => obj[k]=g(k));
   obj.IBAN=g('IBAN').replace(/\s+/g,'').replace(/(.{4})/g,'$1 ').trim().toUpperCase();
   ['UstSatz','Umsatzgrenze','Zahlungsziel','AngebotGueltig'].forEach(k => obj[k]=Number(g(k))||0);
   obj.Kleinunternehmer=$('#a_Kleinunternehmer').checked;
   if (!obj.Firmenname) return toast('Bitte einen Firmennamen eingeben.',true);
   busy(true);
-  try { await saveFirma(obj); toast('Firmendaten gespeichert.'); render(); }
+  try { await backend.saveFirma(obj); FIRMA={...DEFAULT_FIRMA,...obj}; toast('Gespeichert.'); rerender(); }
   catch(e){ toast('Fehler beim Speichern: '+e.message,true); }
   finally { busy(false); }
 }
-async function wipeDemo(){
-  if (!confirm('Alle Demo-Daten in diesem Browser löschen?')) return;
-  backend.wipe(); store.set('stl_demo_seeded','1'); await loadAll(); render(); toast('Demo-Daten gelöscht.');
+
+/* ---------- Dokumente: Ansicht & Druck ---------- */
+function docHTML(t,d){
+  const isR=t==='rechnungen', F=FIRMA, k=kunde(d.kunde_id)||(MY&&same(MY.id,d.kunde_id)?MY:{}), pos=d.positionen||[], satz=Number(d.steuersatz)||0;
+  const ort=[F.PLZ,F.Ort].filter(Boolean).join(' '), absender=[F.Firmenname+(F.Inhaber?' · '+F.Inhaber:''),F.Strasse,ort].filter(Boolean).join(' · ');
+  const meta=[[isR?'Rechnungsnr.':'Angebotsnr.',d.nummer],[isR?'Rechnungsdatum':'Datum',dDE(d.datum)]];
+  if (isR) meta.push(['Leistungsdatum',dDE(d.leistungsdatum)]);
+  meta.push(['Kundennr.','K-'+(k.id||'')]);
+  if (isR && d.faellig) meta.push(['Zahlbar bis',dDE(d.faellig)]);
+  if (!isR && d.gueltig_bis) meta.push(['Gültig bis',dDE(d.gueltig_bis)]);
+  return `<div class="doc"><div class="doc-head"><div class="doc-name">${esc(F.Firmenname)}</div>${F.Inhaber?`<div>Inhaber: ${esc(F.Inhaber)}</div>`:''}<div>${esc(F.Strasse)}</div><div>${esc(ort)}</div>${F.Telefon?`<div>Tel. ${esc(F.Telefon)}</div>`:''}${F.Email?`<div>${esc(F.Email)}</div>`:''}</div>
+  <div class="doc-top"><div class="doc-addr"><div class="doc-sender">${esc(absender)}</div><div>${esc(k.name||'')}</div>${k.ansprechpartner?`<div>${esc(k.ansprechpartner)}</div>`:''}<div>${esc(k.strasse||'')}</div><div>${esc([k.plz,k.ort].filter(Boolean).join(' '))}</div></div>
+  <table class="doc-meta"><tbody>${meta.map(m => `<tr><td>${esc(m[0])}</td><td><b>${esc(m[1])}</b></td></tr>`).join('')}</tbody></table></div>
+  <h1>${isR?'Rechnung':'Angebot'} ${esc(d.nummer)}${d.status==='Storniert'?' – STORNIERT':''}</h1><p>${esc(isR?F.Rechnungseinleitung:F.Angebotstext)}</p>
+  <table class="items"><thead><tr><th>Pos.</th><th>Beschreibung</th><th style="text-align:right">Menge</th><th>Einheit</th><th style="text-align:right">Einzelpreis</th><th style="text-align:right">Gesamt</th></tr></thead><tbody>
+  ${pos.map((p,i) => `<tr><td>${i+1}</td><td>${esc(p.beschreibung)}</td><td style="text-align:right">${num(p.menge,Number(p.menge)%1?2:0)}</td><td>${esc(p.einheit)}</td><td style="text-align:right">${eur(p.preis)}</td><td style="text-align:right">${eur(r2(p.menge*p.preis))}</td></tr>`).join('')}</tbody></table>
+  <div class="dtot">${satz?`<div><span>Nettobetrag</span><span>${eur(d.netto)}</span></div><div><span>zzgl. USt ${satz} %</span><span>${eur(d.steuer)}</span></div>`:''}<div class="sum"><span>${isR?'Rechnungsbetrag':'Angebotssumme'}</span><span>${eur(d.brutto)}</span></div></div>
+  ${!satz && F.Kleinunternehmer?'<p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>':''}
+  ${d.notizen && d.status!=='Storniert'?`<p>${esc(d.notizen).replace(/\n/g,'<br>')}</p>`:''}
+  ${isR?`<p>Bitte überweisen Sie den Betrag von <b>${eur(d.brutto)}</b>${d.faellig?' bis zum <b>'+dDE(d.faellig)+'</b>':''} unter Angabe der Rechnungsnummer <b>${esc(d.nummer)}</b> auf das unten genannte Konto.</p><p>${esc(F.Rechnungstext)}</p>`:`<p>Sie können dieses Angebot bequem online in Ihrem Kundenbereich annehmen. Ich freue mich auf Ihren Auftrag.</p>`}
+  <p>Mit freundlichen Grüßen<br>${esc(F.Inhaber||F.Firmenname)}</p>
+  <div class="doc-foot"><div><b>${esc(F.Firmenname)}</b>${F.Inhaber?'<br>Inh. '+esc(F.Inhaber):''}<br>${esc(F.Strasse)}<br>${esc(ort)}</div><div>${F.Telefon?'Tel. '+esc(F.Telefon)+'<br>':''}${F.Email?esc(F.Email)+'<br>':''}${esc(F.Webseite||'')}</div>
+  <div>${F.Bank?esc(F.Bank)+'<br>':''}${F.IBAN?'IBAN '+esc(F.IBAN)+'<br>':''}${F.BIC?'BIC '+esc(F.BIC):''}</div><div>${F.Steuernummer?'Steuernr. '+esc(F.Steuernummer)+'<br>':''}${F.UstId?'USt-IdNr. '+esc(F.UstId):''}</div></div></div>`;
+}
+function printDoc(t,id){
+  const d=DB[t].find(x => same(x.id,id)); if (!d) return;
+  $('#print-area').innerHTML=docHTML(t,d);
+  if (isAdmin() && t==='rechnungen'){ const F=FIRMA, m=['Strasse','Ort','IBAN'].filter(x => !F[x]).concat(F.Steuernummer||F.UstId?[]:['Steuernummer']); if (m.length) toast('Hinweis: Firmendaten unvollständig ('+m.join(', ')+') – bitte unter Einstellungen ergänzen.',true); }
+  const old=document.title; document.title=(t==='rechnungen'?'Rechnung ':'Angebot ')+d.nummer;
+  setTimeout(() => { window.print(); document.title=old; },80);
 }
 
-/* ---------- Start ---------- */
-function renderUser(){
-  const isDemo=backend instanceof LocalBackend;
-  $('#userinfo').innerHTML=`${esc(backend.userName())} <span class="badge ${isDemo?'b-warn':'b-ok'}">${isDemo?'Demo':'SharePoint'}</span>${!isDemo && !backend.needsLogin()?' <button class="btn sm" onclick="doLogout()">Abmelden</button>':''}`;
-  $('#side-foot').textContent=isDemo?'Demo-Modus: Daten nur in diesem Browser':'Daten in SharePoint';
+/* ---------- Export ---------- */
+function exportEUR(y){
+  const rows=[['Typ','Datum','Beleg','Beschreibung','Kategorie','Betrag brutto','darin USt/Vorsteuer']];
+  einnahmenListe(y).sort((a,b) => a.datum.localeCompare(b.datum)).forEach(e => rows.push(['Einnahme',dDE(e.datum),e.beleg,e.text,'Betriebseinnahmen',num(e.betrag),num(e.steuer)]));
+  DB.ausgaben.filter(a => yearOf(a.datum)===y).sort((a,b) => a.datum.localeCompare(b.datum)).forEach(a => rows.push(['Ausgabe',dDE(a.datum),a.notizen||'',a.titel,a.kategorie,num(-(Number(a.betrag)||0)),num(vst(a))]));
+  download(`${FIRMA.Firmenname}_EUER_${y}.csv`,'﻿'+rows.map(r => r.map(c => `"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\r\n'),'text/csv;charset=utf-8');
 }
-function showLogin(){
-  $('#page-title').textContent='Anmeldung';
-  $('#content').innerHTML=`<div class="card" style="max-width:460px;margin:60px auto;text-align:center"><h3>Anmeldung erforderlich</h3>
-    <p class="hint">Mit deinem Microsoft-365-Konto anmelden, um auf die Firmendaten in SharePoint zuzugreifen.</p>
-    <button class="btn pri" onclick="doLogin()">Mit Microsoft anmelden</button>
-    <p style="margin-top:18px"><a href="#" onclick="showModal('Verbindung',connectionCard());return false">Verbindungseinstellungen</a></p></div>`;
+function exportBackup(){ download(`${FIRMA.Firmenname}_Sicherung_${todayISO()}.json`,JSON.stringify({exportiert:new Date().toISOString(),firma:FIRMA,data:DB},null,2),'application/json'); }
+
+/* =====================================================================
+   Start
+   ===================================================================== */
+async function refreshSession(){
+  USER=await backend.session().catch(() => null);
+  if (USER) await loadData(); else { Object.keys(DB).forEach(k => DB[k]=[]); MY=null; }
 }
-function showFatal(e){
-  $('#page-title').textContent='Verbindungsproblem';
-  $('#content').innerHTML=`<div class="card" style="border-color:#e9b8b2;background:var(--bad-bg)"><h3>Daten konnten nicht geladen werden</h3><div>${esc(e.message||e)}</div></div>${connectionCard()}`;
-}
-async function startData(){
-  await loadAll();
-  if (backend instanceof LocalBackend && !store.get('stl_demo_seeded') && !DB.kunden.length) await seedDemo();
-  renderUser();
-  go(location.hash.slice(1)||'dashboard');
-}
-async function doLogin(){
-  try { await backend.login(); await startData(); }
-  catch(e){ toast('Anmeldung fehlgeschlagen: '+e.message,true); }
-}
-async function doLogout(){ try { await backend.logout(); } catch(e){} location.reload(); }
 async function boot(){
-  backend = CONFIG.mode==='sharepoint' ? new GraphBackend(CONFIG) : new LocalBackend();
-  try {
-    await backend.init();
-    renderUser();
-    if (backend.needsLogin()){ showLogin(); return; }
-    await startData();
-  } catch(e){ console.error(e); showFatal(e); }
+  if (CONFIG.supabaseUrl && CONFIG.supabaseKey){
+    if (!window.supabase){ document.body.innerHTML='<p style="padding:30px;font-family:sans-serif">Die Seite konnte nicht geladen werden (Supabase-Bibliothek fehlt). Bitte Internetverbindung prüfen und neu laden.</p>'; return; }
+    backend=new SupaBackend(CONFIG.supabaseUrl,CONFIG.supabaseKey);
+  } else backend=new DemoBackend();
+  backend.onAuth(async ev => {
+    if (ev==='PASSWORD_RECOVERY'){ await refreshSession(); history.replaceState(null,'',BASE_URL()+'#neues-passwort'); route(); return; }
+    if (ev==='SIGNED_IN' || ev==='SIGNED_OUT' || ev==='USER_UPDATED'){
+      const before=USER && USER.id; await refreshSession();
+      if (ev==='SIGNED_OUT'){ go('start'); toast('Sie wurden abgemeldet.'); return; }
+      if (USER && USER.id!==before){
+        const h=location.hash.slice(1);
+        if (/access_token=/.test(h) || !ROUTES[h] || ['login','registrieren','start'].includes(h)){ const target=AFTER_LOGIN||(isAdmin()?'admin':'konto'); AFTER_LOGIN=null; history.replaceState(null,'',BASE_URL()+'#'+target); }
+        route();
+      }
+    }
+  });
+  FIRMA={...DEFAULT_FIRMA,...(await backend.getFirma().catch(() => ({})))};
+  await refreshSession();
+  if (/access_token=|type=recovery/.test(INITIAL_HASH)){
+    const target=/type=recovery/.test(INITIAL_HASH) ? 'neues-passwort' : USER ? (isAdmin()?'admin':'konto') : 'login';
+    history.replaceState(null,'',BASE_URL()+'#'+target);
+  }
+  window.addEventListener('hashchange',route);
+  route();
 }
 boot();
 </script>
