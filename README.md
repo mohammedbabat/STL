@@ -1,88 +1,62 @@
-# STL Verwaltung
+# STL – Webseite, Kundenbereich & Verwaltung
 
-Web-App für das Einzelunternehmen STL (Transport): Dashboard, Aufträge, Kunden, Angebote, Rechnungen, Ausgaben und Admin-Bereich.
-Die Daten liegen in **SharePoint-Listen** (Microsoft 365). Bis die Verbindung steht, läuft die App im **Demo-Modus** (Daten nur im Browser).
+Live: **https://mohammedbabat.github.io/STL/**
 
-## Funktionen
+| Bereich | Wer | Inhalt |
+|---|---|---|
+| Startseite | alle | Leistungen, Ablauf, Kontakt, Impressum, Datenschutz |
+| Kundenbereich | registrierte Kunden | Transportanfrage stellen (mit Fotos), Status sehen, Angebote online annehmen/ablehnen, Rechnungen als PDF, eigene Daten |
+| Admin | nur Rolle `admin` | Dashboard, Anfragen, Aufträge, Kunden, Angebote, Rechnungen, Ausgaben, Einstellungen, Benutzer & Rollen |
 
-| Seite | Inhalt |
-|---|---|
-| Dashboard | Einnahmen, Ausgaben, Überschuss (vereinfachte EÜR), offene/überfällige Rechnungen, nächste Aufträge, Monatsdiagramm, Kleinunternehmer-Grenze, EÜR-Export (CSV) |
-| Aufträge | Fahrten mit Datum, Kunde, Strecke, km, Preis, Quelle (Direkt, Maxmove, Check24 …), Status; „Rechnung" erstellt direkt eine Rechnung |
-| Kunden | Kundenstamm mit Umsatz, Detailansicht mit allen Rechnungen/Angeboten/Aufträgen |
-| Angebote | Positionen, Gültigkeit, PDF, Umwandlung in Rechnung |
-| Rechnungen | Fortlaufende Nummern (RE-2026-0001), Pflichtangaben § 14 UStG, § 19-Hinweis für Kleinunternehmer, PDF, „Bezahlt" mit Zahlungsdatum, Storno statt Löschen |
-| Ausgaben | Belege nach Kategorie (Kraftstoff, Versicherung, Plattformgebühren …), enthaltene MwSt |
-| Admin | Firmendaten, Steuer/Nummernkreise/Texte, Datenbank-Verbindung, Sicherung/Import, EÜR-Export |
+Ablauf: Kunde registriert sich → stellt Anfrage → Admin öffnet Anfrage → **Angebot erstellen → „An Kunden senden"** → Kunde nimmt online an → Admin legt Auftrag an → Rechnung → Kunde sieht Rechnung im Konto.
 
-PDF: Im Druckdialog „Als PDF speichern" wählen – der Dateiname wird automatisch vorgeschlagen.
+Datenbank und Anmeldung laufen über **Supabase**. Jeder Kunde sieht durch Zeilen-Sicherheit (RLS) nur seine eigenen Daten. Ohne Supabase-Zugangsdaten läuft die Seite im **Demo-Modus** (Daten nur im Browser, Test-Logins `kunde@demo.de` / `admin@demo.de`, Passwort `demo1234`).
 
-## Einrichtung
+## Einrichtung (ca. 15 Minuten)
 
-> Wichtig: Die App in **STLs eigenem Microsoft-365-Tenant** einrichten – nicht im Tenant des Arbeitgebers.
+### 1. Supabase-Projekt anlegen
+1. https://supabase.com → kostenloses Konto → **New project** (Region: *Central EU (Frankfurt)*).
+2. **SQL Editor → New query** → Inhalt von `supabase/schema.sql` einfügen → **Run**.
 
-### 1. PnP-Anmelde-App (einmalig)
-```powershell
-Install-Module PnP.PowerShell -Scope CurrentUser
-Register-PnPEntraIDAppForInteractiveLogin -ApplicationName "PnP STL" -Tenant <tenant>.onmicrosoft.com -Interactive
-```
-Die ausgegebene **Client-ID** wird im nächsten Schritt als `-PnPClientId` verwendet.
+### 2. Anmeldung konfigurieren
+**Authentication → URL Configuration**
+- *Site URL*: `https://mohammedbabat.github.io/STL/`
+- *Redirect URLs*: `https://mohammedbabat.github.io/STL/**`
 
-### 2. SharePoint-Site + Listen anlegen
-```powershell
-.\setup\STL-SharePoint-Setup.ps1 -TenantName "<tenant>" -PnPClientId "<PnP-Client-ID>" `
-    -Owner "mohammed@<domain>" -Members "aiman@<domain>"
-```
-Legt `https://<tenant>.sharepoint.com/sites/STL-Verwaltung` mit den Listen Kunden, Auftraege, Angebote, Rechnungen, Ausgaben, Einstellungen und der Bibliothek „Belege" an (Versionierung aktiv).
+„Confirm email" eingeschaltet lassen. Für den Echtbetrieb unter **Authentication → SMTP** einen eigenen Mailserver eintragen. Der eingebaute Versand ist stark begrenzt und nur zum Testen gedacht. Die Mail-Texte lassen sich unter **Authentication → Emails** auf Deutsch anpassen.
 
-### 3. GitHub Pages aktivieren
-Repository → **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, Ordner `/ (root)`.
-Adresse danach: `https://mohammedbabat.github.io/STL/`
-
-### 4. App-Registrierung (Anmeldung)
-```powershell
-.\setup\STL-AppRegistrierung.ps1 -RedirectUri "https://mohammedbabat.github.io/STL/" `
-    -Users "mohammed@<domain>","aiman@<domain>"
-```
-Gibt **Tenant-ID** und **Client-ID** aus. Nur die angegebenen Benutzer können sich anmelden.
-
-### 5. Verbindung eintragen
-In `index.html` oben unter `DEFAULT_CONFIG`:
+### 3. Zugangsdaten in die Webseite eintragen
+**Project Settings → API**: *Project URL* und *anon public* (bzw. *publishable*) Key oben in `index.html` eintragen:
 ```js
-const DEFAULT_CONFIG = {
-  mode: 'sharepoint',
-  tenantId: '<Tenant-ID>',
-  clientId: '<Client-ID>',
-  siteUrl: 'https://<tenant>.sharepoint.com/sites/STL-Verwaltung'
+const CONFIG = {
+  supabaseUrl: 'https://xxxxxxxx.supabase.co',
+  supabaseKey: 'eyJ...'   // anon/publishable Key – darf öffentlich sein. NIEMALS den service_role/secret Key!
 };
 ```
-Committen → nach ca. 1 Minute ist die App für alle Geräte (auch Aimans Handy) eingerichtet.
-Alternativ pro Browser unter **Admin → Datenbank-Verbindung**. Die IDs sind keine Geheimnisse; der Zugriff ist über die Microsoft-Anmeldung geschützt.
 
-### 6. Demo-Daten übernehmen (optional)
-Im Demo-Modus **Admin → Sicherung herunterladen**, dann auf SharePoint umstellen und **Sicherung einspielen**.
-
-## Lokal testen
-```powershell
-cd STL
-python -m http.server 8080
-# http://localhost:8080/
+### 4. Dich zum Admin machen
+1. Auf der Webseite registrieren und die E-Mail bestätigen.
+2. In Supabase im **SQL Editor** ausführen:
+```sql
+update public.profiles set rolle = 'admin'
+ where id = (select id from auth.users where email = 'deine@email.de');
 ```
+3. Neu anmelden. Weitere Admins (z. B. Aiman) danach unter **Admin → Einstellungen → Benutzer & Rollen**.
 
-## Datenmodell (SharePoint-Listen)
+### 5. Firmendaten eintragen
+**Admin → Einstellungen**: Daraus entstehen Impressum, Kontaktbereich, Angebote und Rechnungen.
 
-| Liste | Spalten (interne Namen) |
-|---|---|
-| Kunden | Title (Name), Ansprechpartner, Strasse, PLZ, Ort, Telefon, Email, Notizen |
-| Auftraege | Title (Beschreibung), Datum, KundeId, Von, Nach, Km, Preis, Quelle, Status, Notizen |
-| Angebote | Title (Nummer), KundeId, Datum, GueltigBis, Status, Positionen (JSON), Steuersatz, Netto, Steuer, Brutto, Notizen |
-| Rechnungen | Title (Nummer), KundeId, Datum, Leistungsdatum, Faellig, Status, Positionen (JSON), Steuersatz, Netto, Steuer, Brutto, BezahltAm, AngebotId, AuftragId, Notizen |
-| Ausgaben | Title (Beschreibung), Datum, Kategorie, Betrag, MwStSatz, Zahlungsart, Notizen |
-| Einstellungen | Title = „Firma", Wert (JSON mit Firmendaten) |
+## Dateien
+- `index.html` – komplette Webseite (Startseite, Kundenbereich, Admin)
+- `supabase/schema.sql` – Tabellen, Zeilen-Sicherheit, Funktionen, privater Foto-Speicher
 
-Auswahlwerte (Status, Quelle, Kategorie, Zahlungsart) sind in `index.html` und im Setup-Skript identisch – bei Änderungen beide anpassen.
+## Sicherheit
+- Kunden sehen nur eigene Anfragen sowie ihnen zugeordnete Angebote und Rechnungen (keine Entwürfe).
+- Angebot annehmen/ablehnen und Anfrage stornieren laufen über geprüfte Datenbankfunktionen.
+- Rollen ändert nur ein Admin. Aufträge, Ausgaben und Einnahmen sind nur für Admins lesbar.
+- Fotos liegen privat und werden nur über zeitlich begrenzte Links angezeigt.
 
 ## Hinweise
-- Ausgestellte Rechnungen werden nicht gelöscht, sondern storniert (Nachvollziehbarkeit/GoBD). Die Versionierung in SharePoint protokolliert Änderungen.
-- Belege (Quittungen, Eingangsrechnungen) als PDF in der Bibliothek „Belege" ablegen.
-- Steuerliche Angaben (Kleinunternehmergrenze, EÜR) sind vereinfacht – bitte mit dem Steuerberater abstimmen.
+- Impressum und Datenschutzerklärung sind Vorlagen. Bitte vor dem Livegang prüfen lassen.
+- Ausgestellte Rechnungen werden storniert, nicht gelöscht.
+- Steuerliche Angaben (Kleinunternehmergrenze, EÜR) sind vereinfacht. Bitte mit dem Steuerberater abstimmen.
