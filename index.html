@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STL Verwaltung</title>
+<!-- Microsoft-Anmeldung (nur im SharePoint-Modus benötigt) -->
+<script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
+<style>
+:root{--bg:#f4f6f9;--ink:#1d2430;--muted:#6b7585;--line:#e3e7ee;--pri:#0f5fa8;--pri-2:#e8f1fb;--ok:#1f8a4c;--ok-bg:#e6f5ec;--warn:#9a6412;--warn-bg:#fdf3e1;--bad:#c0392b;--bad-bg:#fbe9e7;--side:#132033;--acc:#e08a3c}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+#app{display:flex;min-height:100vh}
+#sidebar{width:220px;flex-shrink:0;background:var(--side);color:#cfd8e6;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:20px 18px 16px;font-weight:700;font-size:20px;color:#fff;letter-spacing:.5px}
+.brand small{display:block;font-weight:400;font-size:12px;color:#8fa0b8;letter-spacing:0}
+nav button{display:block;width:100%;background:none;border:0;color:inherit;padding:11px 18px;text-align:left;font:inherit;cursor:pointer;border-left:3px solid transparent}
+nav button:hover{background:rgba(255,255,255,.06)}
+nav button.active{background:rgba(255,255,255,.1);color:#fff;border-left-color:#4ea1f3}
+.side-foot{margin-top:auto;padding:14px 18px;font-size:12px;color:#8fa0b8}
+main{flex:1;min-width:0}
+#topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+#topbar h1{font-size:20px;margin:0}
+#userbox{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+#spin{display:none;width:16px;height:16px;border:2px solid #cdd4df;border-top-color:var(--pri);border-radius:50%;animation:sp .8s linear infinite}
+body.busy #spin{display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+#content{padding:24px 28px;max-width:1300px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+.card h3{margin:0 0 12px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.3px;background:#fafbfc}
+tfoot td{font-weight:700;background:#fafbfc}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:#fafcff}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.grow{flex:1}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #cdd4df;border-radius:6px;background:#fff;width:100%;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #b9d6f3;border-color:var(--pri)}
+textarea{min-height:70px;resize:vertical}
+.w-auto{width:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #cdd4df;background:#fff;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap;color:var(--ink)}
+.btn:hover{background:#f3f5f8}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--bad);border-color:#e9b8b2}
+.btn.sm{padding:4px 9px;font-size:12.5px}
+.actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;background:#eef1f5;color:#4a5566;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-warn{background:var(--warn-bg);color:var(--warn)}.b-bad{background:var(--bad-bg);color:var(--bad)}.b-pri{background:var(--pri-2);color:var(--pri)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
+label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:13px}
+label.chk input{width:auto}
+.hint{font-size:12px;color:var(--muted);font-weight:400}
+#modal{position:fixed;inset:0;background:rgba(15,25,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
+.hidden{display:none!important}
+.modal-box{background:#fff;border-radius:12px;width:100%;max-width:760px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-box.wide{max-width:1020px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h2{margin:0;font-size:17px}
+.modal-head button{border:0;background:none;font-size:24px;cursor:pointer;color:var(--muted);line-height:1}
+#modal-body{padding:20px}
+.form-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+#toast{position:fixed;bottom:20px;right:20px;max-width:420px;background:#1d2430;color:#fff;padding:12px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:60}
+#toast.show{opacity:1;transform:none}
+#toast.err{background:var(--bad)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.pos-table td{padding:5px 6px}
+.pos-table input{padding:6px 8px}
+.totals{margin:12px 0 0 auto;width:300px;max-width:100%}
+.totals div{display:flex;justify-content:space-between;padding:4px 0;font-variant-numeric:tabular-nums}
+.totals .sum{font-weight:700;border-top:2px solid var(--ink);margin-top:4px;padding-top:6px}
+.progress{height:10px;background:#eef1f5;border-radius:6px;overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:var(--pri)}
+.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+dl.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:0}
+dl.kv dt{color:var(--muted)}dl.kv dd{margin:0}
+#print-area{display:none}
+@media (max-width:860px){
+ #app{flex-direction:column}
+ #sidebar{width:100%;height:auto;position:static}
+ .brand{padding:12px 16px}
+ nav{display:flex;overflow-x:auto}
+ nav button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:10px 14px;width:auto}
+ nav button.active{border-bottom-color:#4ea1f3}
+ .side-foot{display:none}
+ .grid2,.form-grid{grid-template-columns:1fr}
+ #content{padding:16px}
+ #topbar{padding:12px 16px}
+}
+/* ===== Druck: Rechnung / Angebot ===== */
+.doc{font:10pt/1.45 Arial,Helvetica,sans-serif;color:#000}
+.doc-head{text-align:right;font-size:9pt;color:#333}
+.doc-name{font-size:17pt;font-weight:700;color:#0f5fa8;margin-bottom:3px}
+.doc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-top:10mm}
+.doc-addr{width:85mm;min-height:38mm}
+.doc-sender{font-size:7.5pt;text-decoration:underline;color:#444;margin-bottom:3mm}
+.doc-meta{width:auto;border-collapse:collapse}
+.doc-meta td{padding:1px 0 1px 12px;border:0;font-size:9.5pt}
+.doc-meta td:first-child{color:#444}
+.doc h1{font-size:15pt;margin:8mm 0 4mm}
+.doc table.items{width:100%;border-collapse:collapse;margin:4mm 0}
+.doc table.items th{background:none;color:#000;font-size:9pt;text-transform:none;letter-spacing:0;border-bottom:1px solid #000;padding:5px 6px}
+.doc table.items td{border-bottom:.5px solid #bbb;padding:6px}
+.doc .dtot{margin-left:auto;width:75mm}
+.doc .dtot div{display:flex;justify-content:space-between;padding:2px 0}
+.doc .dtot .sum{font-weight:700;border-top:1px solid #000;margin-top:3px;padding-top:4px;font-size:11pt}
+.doc-foot{margin-top:14mm;border-top:1px solid #999;padding-top:3mm;display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;font-size:7.5pt;color:#333}
+@media print{
+ @page{size:A4;margin:14mm 18mm 16mm 22mm}
+ body{background:#fff}
+ #app,#modal,#toast{display:none!important}
+ #print-area{display:block!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">STL<small>Verwaltung</small></div>
+    <nav>
+      <button data-page="dashboard">Dashboard</button>
+      <button data-page="auftraege">Aufträge</button>
+      <button data-page="kunden">Kunden</button>
+      <button data-page="angebote">Angebote</button>
+      <button data-page="rechnungen">Rechnungen</button>
+      <button data-page="ausgaben">Ausgaben</button>
+      <button data-page="admin">Admin</button>
+    </nav>
+    <div class="side-foot" id="side-foot"></div>
+  </aside>
+  <main>
+    <header id="topbar"><h1 id="page-title">STL</h1><div id="userbox"><span id="spin"></span><span id="userinfo"></span></div></header>
+    <section id="content"><div class="empty">Wird geladen …</div></section>
+  </main>
+</div>
+<div id="modal" class="hidden"><div class="modal-box"><div class="modal-head"><h2 id="modal-title"></h2><button type="button" onclick="closeModal()" aria-label="Schließen">×</button></div><div id="modal-body"></div></div></div>
+<div id="toast"></div>
+<div id="print-area"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   STL Verwaltung – Kunden, Aufträge, Angebote, Rechnungen, Ausgaben
+   Datenbank: SharePoint-Listen (über Microsoft Graph) oder Demo-Modus
+   (Daten nur im Browser). Einstellungen: Admin-Seite.
+   ===================================================================== */
+
+/* ---------- Konfiguration (kann hier fest eingetragen werden) ---------- */
+const DEFAULT_CONFIG = {
+  mode: 'demo',     // 'demo' oder 'sharepoint'
+  tenantId: '',     // Verzeichnis-ID (Mandanten-ID) aus Entra ID
+  clientId: '',     // Anwendungs-ID der App-Registrierung "STL Verwaltung Web-App"
+  siteUrl: ''       // z. B. https://firma.sharepoint.com/sites/STL-Verwaltung
+};
+const GRAPH_SCOPES = ['Sites.ReadWrite.All', 'User.Read'];
+
+/* ---------- Datenmodell (identisch mit STL-SharePoint-Setup.ps1) ---------- */
+const LISTS = { kunden:'Kunden', auftraege:'Auftraege', angebote:'Angebote', rechnungen:'Rechnungen', ausgaben:'Ausgaben', einstellungen:'Einstellungen' };
+const SCHEMA = {
+  kunden:     { Title:'t', Ansprechpartner:'t', Strasse:'t', PLZ:'t', Ort:'t', Telefon:'t', Email:'t', Notizen:'t' },
+  auftraege:  { Title:'t', Datum:'d', KundeId:'n', Von:'t', Nach:'t', Km:'n', Preis:'n', Quelle:'t', Status:'t', Notizen:'t' },
+  angebote:   { Title:'t', KundeId:'n', Datum:'d', GueltigBis:'d', Status:'t', Positionen:'t', Steuersatz:'n', Netto:'n', Steuer:'n', Brutto:'n', Notizen:'t' },
+  rechnungen: { Title:'t', KundeId:'n', Datum:'d', Leistungsdatum:'d', Faellig:'d', Status:'t', Positionen:'t', Steuersatz:'n', Netto:'n', Steuer:'n', Brutto:'n', BezahltAm:'d', AngebotId:'n', AuftragId:'n', Notizen:'t' },
+  ausgaben:   { Title:'t', Datum:'d', Kategorie:'t', Betrag:'n', MwStSatz:'n', Zahlungsart:'t', Notizen:'t' },
+  einstellungen: { Title:'t', Wert:'t' }
+};
+const QUELLEN = ['Direkt','Maxmove','Check24','Empfehlung','Sonstige'];
+const AUFTRAG_STATUS = ['Anfrage','Geplant','Erledigt','Abgerechnet','Bezahlt','Storniert'];
+const ANGEBOT_STATUS = ['Entwurf','Gesendet','Angenommen','Abgelehnt'];
+const RECHNUNG_STATUS = ['Entwurf','Offen','Bezahlt','Storniert'];
+const AUSGABE_KAT = ['Kraftstoff','Versicherung','Kfz-Steuer','Reparatur & Wartung','Leasing/Finanzierung','Maut & Parken','Plattformgebühren','Telefon & Internet','Büro & Software','Werbung','Sonstiges'];
+const ZAHLUNGSARTEN = ['Überweisung','Karte','Bar','PayPal','Lastschrift'];
+const ENT_LABEL = { kunden:'Kunde', auftraege:'Auftrag', angebote:'Angebot', rechnungen:'Rechnung', ausgaben:'Ausgabe' };
+
+const DEFAULT_FIRMA = {
+  Firmenname:'STL', Inhaber:'', Strasse:'', PLZ:'', Ort:'', Telefon:'', Email:'', Webseite:'',
+  Steuernummer:'', UstId:'', Bank:'', IBAN:'', BIC:'',
+  Kleinunternehmer:true, UstSatz:19, Umsatzgrenze:25000, Zahlungsziel:14, AngebotGueltig:30,
+  PraefixRechnung:'RE', PraefixAngebot:'AN',
+  Rechnungseinleitung:'Für die erbrachten Leistungen erlaube ich mir, Folgendes in Rechnung zu stellen:',
+  Rechnungstext:'Vielen Dank für Ihren Auftrag!',
+  Angebotstext:'Vielen Dank für Ihre Anfrage. Gerne unterbreite ich Ihnen folgendes Angebot:'
+};
+
+/* ---------- Hilfsfunktionen ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+const num = (n,d=2) => new Intl.NumberFormat('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).format(Number(n)||0);
+const pad = n => String(n).padStart(2,'0');
+const isoOf = dt => dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+const todayISO = () => isoOf(new Date());
+const dDE = iso => iso ? iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4) : '';
+const addDays = (iso,n) => { const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return isoOf(d); };
+const yearOf = iso => iso ? Number(String(iso).slice(0,4)) : null;
+const monthOf = iso => iso ? Number(String(iso).slice(5,7))-1 : null;
+const sum = (arr,k) => arr.reduce((s,x) => s+(Number(x[k])||0), 0);
+const r2 = n => Math.round((Number(n)||0)*100)/100;
+const safeJSON = (s,fb) => { try { return s ? JSON.parse(s) : fb; } catch(e) { return fb; } };
+const opts = (list,sel) => list.map(o => `<option${String(o)===String(sel??'')?' selected':''}>${esc(o)}</option>`).join('');
+const MEM = {};
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return MEM[k] ?? null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ MEM[k]=v; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){ delete MEM[k]; } }
+};
+function parseDE(s){ const m=String(s||'').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); return m ? m[3]+'-'+pad(m[2])+'-'+pad(m[1]) : null; }
+function normalize(ent,obj){
+  const out={}, sch=SCHEMA[ent];
+  for (const k in sch){
+    if (!(k in obj)) continue;
+    let v=obj[k];
+    if (sch[k]==='n') v = (v===''||v==null||isNaN(Number(v))) ? null : Number(v);
+    else if (sch[k]==='d') v = v ? String(v).slice(0,10) : null;
+    else v = v==null ? '' : String(v);
+    out[k]=v;
+  }
+  return out;
+}
+
+/* ---------- Speicher: Demo (Browser) ---------- */
+class LocalBackend {
+  constructor(){ this.key='stl_demo_db'; this.db=safeJSON(store.get(this.key),null)||{seq:1}; }
+  label(){ return 'Demo-Modus'; }
+  save(){ store.set(this.key, JSON.stringify(this.db)); }
+  async init(){}
+  needsLogin(){ return false; }
+  userName(){ return ''; }
+  async load(ent){ return (this.db[ent]||[]).map(x => ({...x})); }
+  async create(ent,obj){ const item={...normalize(ent,obj), id:String(this.db.seq++)}; (this.db[ent]=this.db[ent]||[]).push(item); this.save(); return {...item}; }
+  async update(ent,id,obj){ const arr=this.db[ent]||[]; const i=arr.findIndex(x => x.id===id); if (i<0) throw new Error('Datensatz nicht gefunden'); arr[i]={...arr[i], ...normalize(ent,obj), id}; this.save(); return {...arr[i]}; }
+  async remove(ent,id){ this.db[ent]=(this.db[ent]||[]).filter(x => x.id!==id); this.save(); }
+  wipe(){ this.db={seq:1}; this.save(); }
+}
+
+/* ---------- Speicher: SharePoint über Microsoft Graph ---------- */
+class GraphBackend {
+  constructor(cfg){ this.cfg=cfg; this.siteId=null; this.account=null; this.pca=null; }
+  label(){ return 'SharePoint'; }
+  async init(){
+    if (!this.cfg.tenantId || !this.cfg.clientId || !this.cfg.siteUrl) throw new Error('Die SharePoint-Verbindung ist nicht vollständig eingerichtet (Tenant-ID, Client-ID und Site-URL).');
+    if (!window.msal) throw new Error('Die Microsoft-Anmeldebibliothek (MSAL) konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
+    this.pca = new msal.PublicClientApplication({
+      auth:{ clientId:this.cfg.clientId, authority:'https://login.microsoftonline.com/'+this.cfg.tenantId, redirectUri:location.origin+location.pathname },
+      cache:{ cacheLocation:'localStorage' }
+    });
+    await this.pca.initialize();
+    const res = await this.pca.handleRedirectPromise();
+    this.account = (res && res.account) || this.pca.getAllAccounts()[0] || null;
+  }
+  needsLogin(){ return !this.account; }
+  async login(){ const r=await this.pca.loginPopup({scopes:GRAPH_SCOPES, prompt:'select_account'}); this.account=r.account; }
+  async logout(){ await this.pca.logoutPopup({account:this.account}); this.account=null; }
+  userName(){ return this.account ? (this.account.name || this.account.username) : ''; }
+  async token(){
+    try { return (await this.pca.acquireTokenSilent({scopes:GRAPH_SCOPES, account:this.account})).accessToken; }
+    catch(e){ return (await this.pca.acquireTokenPopup({scopes:GRAPH_SCOPES, account:this.account})).accessToken; }
+  }
+  async g(path,opt={}){
+    const url = path.startsWith('https://') ? path : 'https://graph.microsoft.com/v1.0'+path;
+    const res = await fetch(url,{ method:opt.method||'GET', headers:{ Authorization:'Bearer '+await this.token(), 'Content-Type':'application/json' }, body:opt.body ? JSON.stringify(opt.body) : undefined });
+    if (res.status===204) return null;
+    const txt = await res.text(); const data = safeJSON(txt,null);
+    if (!res.ok) throw new Error('Graph '+res.status+': '+((data && data.error && data.error.message) || txt));
+    return data;
+  }
+  async site(){
+    if (this.siteId) return this.siteId;
+    const u = new URL(this.cfg.siteUrl);
+    const s = await this.g('/sites/'+u.hostname+':'+u.pathname.replace(/\/+$/,''));
+    this.siteId = s.id; return this.siteId;
+  }
+  lp(ent){ return '/sites/'+this.siteId+'/lists/'+encodeURIComponent(LISTS[ent]); }
+  fromSP(ent,f,id){
+    const o={id:String(id)}, sch=SCHEMA[ent];
+    for (const k in sch){
+      const v=f[k];
+      if (sch[k]==='d') o[k] = v ? isoOf(new Date(v)) : '';
+      else if (sch[k]==='n') o[k] = (v==null||v==='') ? null : Number(v);
+      else o[k] = v==null ? '' : String(v);
+    }
+    return o;
+  }
+  toSP(ent,obj,forCreate){
+    const n=normalize(ent,obj), f={};
+    for (const k in n){
+      let v=n[k];
+      if (SCHEMA[ent][k]==='d') v = v ? v+'T12:00:00Z' : null;
+      if (forCreate && (v===null || v==='')) continue;
+      f[k]=v;
+    }
+    return f;
+  }
+  async load(ent){
+    await this.site();
+    let url = this.lp(ent)+'/items?$expand=fields&$top=500'; const out=[];
+    while (url){ const d=await this.g(url); d.value.forEach(it => out.push(this.fromSP(ent,it.fields,it.id))); url=d['@odata.nextLink']||null; }
+    return out;
+  }
+  async create(ent,obj){ await this.site(); const it=await this.g(this.lp(ent)+'/items',{method:'POST', body:{fields:this.toSP(ent,obj,true)}}); return this.fromSP(ent,it.fields,it.id); }
+  async update(ent,id,obj){ await this.site(); const f=await this.g(this.lp(ent)+'/items/'+id+'/fields',{method:'PATCH', body:this.toSP(ent,obj,false)}); return this.fromSP(ent,f,id); }
+  async remove(ent,id){ await this.site(); await this.g(this.lp(ent)+'/items/'+id,{method:'DELETE'}); }
+}
+
+/* ---------- Zustand ---------- */
+let CONFIG = {...DEFAULT_CONFIG, ...safeJSON(store.get('stl_config'),{})};
+let backend = null;
+const DB = { kunden:[], auftraege:[], angebote:[], rechnungen:[], ausgaben:[] };
+let FIRMA = {...DEFAULT_FIRMA};
+let firmaItemId = null;
+let currentPage = 'dashboard';
+let dashYear = new Date().getFullYear();
+let EDIT = null;
+const FILTER = {
+  auftraege:{q:'',status:''}, kunden:{q:''}, angebote:{q:'',status:''},
+  rechnungen:{q:'',status:''}, ausgaben:{q:'',year:String(new Date().getFullYear()),kat:''}
+};
+
+/* ---------- UI-Grundfunktionen ---------- */
+let toastT;
+function toast(msg,err){ const t=$('#toast'); t.textContent=msg; t.className='show'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='', err?7000:2500); return false; }
+function busy(b){ document.body.classList.toggle('busy',!!b); }
+function showModal(title,html,wide){ $('#modal-title').textContent=title; $('#modal-body').innerHTML=html; $('.modal-box').classList.toggle('wide',!!wide); $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#modal-body').innerHTML=''; EDIT=null; }
+document.addEventListener('keydown', e => { if (e.key==='Escape' && !$('#modal').classList.contains('hidden')) closeModal(); });
+function kundeName(id){ const k=DB.kunden.find(x => x.id===String(id)); return k ? k.Title : '—'; }
+function badge(s){ const m={Bezahlt:'b-ok',Erledigt:'b-ok',Angenommen:'b-ok',Abgerechnet:'b-pri',Geplant:'b-pri',Gesendet:'b-pri',Offen:'b-warn',Anfrage:'b-warn','Überfällig':'b-bad',Storniert:'b-bad',Abgelehnt:'b-bad'}; return `<span class="badge ${m[s]||''}">${esc(s||'—')}</span>`; }
+function rStatus(r){ return (r.Status==='Offen' && r.Faellig && r.Faellig<todayISO()) ? 'Überfällig' : r.Status; }
+const empty = t => `<div class="empty">${esc(t)}</div>`;
+function download(name,content,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+
+/* ---------- Navigation ---------- */
+const PAGES = {
+  dashboard:['Dashboard',()=>pageDashboard()], auftraege:['Aufträge',()=>pageAuftraege()], kunden:['Kunden',()=>pageKunden()],
+  angebote:['Angebote',()=>pageAngebote()], rechnungen:['Rechnungen',()=>pageRechnungen()], ausgaben:['Ausgaben',()=>pageAusgaben()], admin:['Admin',()=>pageAdmin()]
+};
+function go(p){
+  if (!PAGES[p]) p='dashboard';
+  currentPage=p;
+  try { if (location.hash!=='#'+p) history.replaceState(null,'','#'+p); } catch(e){}
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page===p));
+  $('#page-title').textContent=PAGES[p][0];
+  render();
+}
+function render(){ $('#content').innerHTML=PAGES[currentPage][1](); window.scrollTo(0,0); }
+function setFilter(page,key,val){ FILTER[page][key]=val; const t=$('#tbl'); if (t) t.innerHTML=TABLES[page](); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (backend && !backend.needsLogin()) go(b.dataset.page); });
+window.addEventListener('hashchange', () => { const p=location.hash.slice(1); if (p && p!==currentPage && backend && !backend.needsLogin()) go(p); });
+
+/* ---------- Daten laden / speichern ---------- */
+async function loadAll(){
+  busy(true);
+  try {
+    const ents=['kunden','auftraege','angebote','rechnungen','ausgaben'];
+    const res=await Promise.all([...ents.map(e => backend.load(e)), backend.load('einstellungen')]);
+    ents.forEach((e,i) => DB[e]=res[i]);
+    const s=res[5].find(x => x.Title==='Firma');
+    firmaItemId = s ? s.id : null;
+    FIRMA = {...DEFAULT_FIRMA, ...(s ? safeJSON(s.Wert,{}) : {})};
+  } finally { busy(false); }
+}
+async function saveFirma(obj){
+  FIRMA={...FIRMA, ...obj};
+  const payload={Title:'Firma', Wert:JSON.stringify(FIRMA)};
+  if (firmaItemId) await backend.update('einstellungen',firmaItemId,payload);
+  else { const c=await backend.create('einstellungen',payload); firmaItemId=c.id; }
+}
+async function saveItem(ent,id,obj){
+  busy(true);
+  try {
+    if (id){
+      const u=await backend.update(ent,id,obj);
+      const i=DB[ent].findIndex(x => x.id===id);
+      DB[ent][i]={...DB[ent][i], ...u};
+      return DB[ent][i];
+    }
+    const c=await backend.create(ent,obj); DB[ent].push(c); return c;
+  } catch(e){ toast('Fehler beim Speichern: '+e.message,true); return null; }
+  finally { busy(false); }
+}
+async function deleteItem(ent,id){
+  const it=DB[ent].find(x => x.id===id); if (!it) return;
+  if (ent==='kunden'){
+    const used=['auftraege','angebote','rechnungen'].some(e => DB[e].some(x => String(x.KundeId)===id));
+    if (used) return toast('Dieser Kunde hat noch Aufträge, Angebote oder Rechnungen und kann nicht gelöscht werden.',true);
+  }
+  if (ent==='rechnungen' && it.Status!=='Entwurf') return toast('Ausgestellte Rechnungen dürfen nicht gelöscht werden – bitte stornieren.',true);
+  if (!confirm(`${ENT_LABEL[ent]} „${it.Title}" wirklich löschen?`)) return;
+  busy(true);
+  try { await backend.remove(ent,id); DB[ent]=DB[ent].filter(x => x.id!==id); render(); toast('Gelöscht.'); }
+  catch(e){ toast('Fehler beim Löschen: '+e.message,true); }
+  finally { busy(false); }
+}
+
+/* ---------- Formulare (Kunden, Aufträge, Ausgaben) ---------- */
+const FORMS = {
+  kunden:[
+    {k:'Title',l:'Name / Firma',req:1,full:1},
+    {k:'Ansprechpartner',l:'Ansprechpartner'},{k:'Telefon',l:'Telefon',t:'tel'},
+    {k:'Email',l:'E-Mail',t:'email'},{k:'Strasse',l:'Straße und Hausnummer'},
+    {k:'PLZ',l:'PLZ'},{k:'Ort',l:'Ort'},
+    {k:'Notizen',l:'Notizen',t:'textarea',full:1}
+  ],
+  auftraege:[
+    {k:'Datum',l:'Datum',t:'date',req:1},
+    {k:'Status',l:'Status',t:'select',o:AUFTRAG_STATUS,hint:'„Bezahlt" = Geld ohne eigene Rechnung erhalten (z. B. Maxmove-Auszahlung). „Abgerechnet" = Rechnung wurde erstellt.'},
+    {k:'Title',l:'Beschreibung',req:1,full:1,ph:'z. B. Umzug 2-Zimmer-Wohnung, Möbeltransport'},
+    {k:'KundeId',l:'Kunde',t:'kunde'},{k:'Quelle',l:'Quelle',t:'select',o:QUELLEN},
+    {k:'Von',l:'Von (Abholort)'},{k:'Nach',l:'Nach (Lieferort)'},
+    {k:'Km',l:'Kilometer',t:'number',step:'1'},{k:'Preis',l:'Preis (€)',t:'number'},
+    {k:'Notizen',l:'Notizen',t:'textarea',full:1}
+  ],
+  ausgaben:[
+    {k:'Datum',l:'Datum',t:'date',req:1},{k:'Kategorie',l:'Kategorie',t:'select',o:AUSGABE_KAT},
+    {k:'Title',l:'Beschreibung',req:1,full:1,ph:'z. B. Diesel Aral Bergheim'},
+    {k:'Betrag',l:'Betrag brutto (€)',t:'number',req:1},{k:'MwStSatz',l:'Enthaltene MwSt (%)',t:'select',o:['19','7','0']},
+    {k:'Zahlungsart',l:'Zahlungsart',t:'select',o:ZAHLUNGSARTEN},
+    {k:'Notizen',l:'Notizen / Belegnummer',t:'textarea',full:1}
+  ]
+};
+const DEFAULTS = {
+  kunden:()=>({}),
+  auftraege:()=>({Datum:todayISO(),Status:'Geplant',Quelle:'Direkt'}),
+  ausgaben:()=>({Datum:todayISO(),Kategorie:'Kraftstoff',MwStSatz:19,Zahlungsart:'Karte'})
+};
+function kundeSelect(id,v){
+  const ks=[...DB.kunden].sort((a,b) => a.Title.localeCompare(b.Title,'de'));
+  return `<select id="${id}"><option value="">— Kunde wählen —</option>${ks.map(k => `<option value="${k.id}"${String(v??'')===k.id?' selected':''}>${esc(k.Title)}</option>`).join('')}</select>`;
+}
+function fieldHtml(f,v){
+  const id='fld_'+f.k, req=f.req?' required':'';
+  let inp;
+  if (f.t==='textarea') inp=`<textarea id="${id}"${req}>${esc(v)}</textarea>`;
+  else if (f.t==='select') inp=`<select id="${id}">${opts(f.o,v)}</select>`;
+  else if (f.t==='kunde') inp=kundeSelect(id,v);
+  else inp=`<input id="${id}" type="${f.t||'text'}"${f.t==='number'?` step="${f.step||'0.01'}"`:''} value="${esc(v??'')}" placeholder="${esc(f.ph||'')}"${req}>`;
+  return `<label class="f${f.full?' full':''}">${esc(f.l)}${f.req?' *':''}${inp}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:''}</label>`;
+}
+function openForm(ent,id){
+  const item=id ? DB[ent].find(x => x.id===id) : null;
+  const data=item ? {...item} : DEFAULTS[ent]();
+  showModal((item?'Bearbeiten: ':'Neu: ')+ENT_LABEL[ent],
+    `<form id="frm"><div class="form-grid">${FORMS[ent].map(f => fieldHtml(f,data[f.k])).join('')}</div>
+     <div class="form-foot"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div></form>`);
+  $('#frm').onsubmit = async e => {
+    e.preventDefault();
+    const obj={}; FORMS[ent].forEach(f => obj[f.k]=$('#fld_'+f.k).value.trim());
+    if (await saveItem(ent,id,obj)){ closeModal(); render(); toast('Gespeichert.'); }
+  };
+}
+
+/* ---------- Dashboard ---------- */
+function einnahmenListe(y){
+  const a=DB.rechnungen.filter(r => r.Status==='Bezahlt').map(r => ({Datum:r.BezahltAm||r.Datum, Betrag:Number(r.Brutto)||0, Steuer:Number(r.Steuer)||0, Beleg:r.Title, Text:'Rechnung '+r.Title+' – '+kundeName(r.KundeId)}));
+  const b=DB.auftraege.filter(x => x.Status==='Bezahlt').map(x => ({Datum:x.Datum, Betrag:Number(x.Preis)||0, Steuer:0, Beleg:'Auftrag '+x.id, Text:(x.Quelle?x.Quelle+': ':'')+x.Title}));
+  return [...a,...b].filter(x => yearOf(x.Datum)===y);
+}
+function umsatzJahr(y){
+  return sum(DB.rechnungen.filter(r => yearOf(r.Datum)===y && (r.Status==='Offen'||r.Status==='Bezahlt')),'Netto')
+       + sum(DB.auftraege.filter(x => x.Status==='Bezahlt' && yearOf(x.Datum)===y),'Preis');
+}
+function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); const f=v/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; }
+function chartSVG(mi,ma){
+  const W=720,H=240,pl=52,pb=26,pt=10,cw=(W-pl-10)/12, nice=niceMax(Math.max(100,...mi,...ma)), ih=H-pb-pt;
+  const M=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Einnahmen und Ausgaben pro Monat">`;
+  for (let i=0;i<=4;i++){ const yy=H-pb-ih*i/4; s+=`<line x1="${pl}" x2="${W-10}" y1="${yy}" y2="${yy}" stroke="#e3e7ee"/><text x="${pl-6}" y="${yy+4}" font-size="10" text-anchor="end" fill="#6b7585">${num(nice*i/4,0)}</text>`; }
+  M.forEach((m,i) => {
+    const x=pl+i*cw, bw=(cw-12)/2, h1=ih*mi[i]/nice, h2=ih*ma[i]/nice;
+    s+=`<rect x="${x+4}" y="${H-pb-h1}" width="${bw}" height="${h1}" rx="2" fill="#0f5fa8"><title>${m}: Einnahmen ${eur(mi[i])}</title></rect>`;
+    s+=`<rect x="${x+6+bw}" y="${H-pb-h2}" width="${bw}" height="${h2}" rx="2" fill="#e08a3c"><title>${m}: Ausgaben ${eur(ma[i])}</title></rect>`;
+    s+=`<text x="${x+cw/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="#6b7585">${m}</text>`;
+  });
+  return s+'</svg>';
+}
+function kpi(l,v,s,cls){ return `<div class="kpi"><div class="l">${esc(l)}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||''}</div></div>`; }
+function pageDashboard(){
+  const y=dashYear, t=todayISO();
+  const years=[...new Set([new Date().getFullYear(), ...['rechnungen','ausgaben','auftraege'].flatMap(e => DB[e].map(x => yearOf(x.Datum)))].filter(Boolean))].sort((a,b) => b-a);
+  const inc=einnahmenListe(y), einn=sum(inc,'Betrag');
+  const ausg=DB.ausgaben.filter(a => yearOf(a.Datum)===y), ausgS=sum(ausg,'Betrag');
+  const offen=DB.rechnungen.filter(r => r.Status==='Offen'), ueber=offen.filter(r => r.Faellig && r.Faellig<t);
+  const auf=DB.auftraege.filter(a => yearOf(a.Datum)===y && a.Status!=='Storniert');
+  const mi=Array(12).fill(0), ma=Array(12).fill(0);
+  inc.forEach(x => mi[monthOf(x.Datum)]+=x.Betrag);
+  ausg.forEach(a => ma[monthOf(a.Datum)]+=Number(a.Betrag)||0);
+  const next=DB.auftraege.filter(a => a.Datum>=t && (a.Status==='Geplant'||a.Status==='Anfrage')).sort((a,b) => a.Datum.localeCompare(b.Datum)).slice(0,6);
+  const ue=einn-ausgS;
+  let ku='';
+  if (FIRMA.Kleinunternehmer){
+    const u=umsatzJahr(y), g=Number(FIRMA.Umsatzgrenze)||25000, p=Math.min(100,u/g*100);
+    ku=`<div class="card"><h3>Kleinunternehmer-Grenze ${y}</h3><div>Umsatz ${y}: <b>${eur(u)}</b> von ${eur(g)} (${num(p,0)} %)</div>
+      <div class="progress"><div style="width:${p}%;background:${p>90?'var(--bad)':p>70?'var(--acc)':'var(--pri)'}"></div></div>
+      <div class="hint">§ 19 UStG: Grenze für den Vorjahresumsatz (Stand 2025: 25.000 €, im laufenden Jahr max. 100.000 €). Bitte mit Steuerberater abstimmen.</div></div>`;
+  }
+  return `<div class="toolbar"><span class="hint">Jahr</span><select class="w-auto" onchange="dashYear=Number(this.value);render()">${years.map(v => `<option${v===y?' selected':''}>${v}</option>`).join('')}</select>
+    <span class="grow"></span><button class="btn" onclick="exportEUR(${y})">EÜR-Export ${y} (CSV)</button>
+    <button class="btn pri" onclick="openForm('auftraege')">+ Auftrag</button><button class="btn pri" onclick="openDoc('rechnungen')">+ Rechnung</button></div>
+  <div class="kpis">
+    ${kpi('Einnahmen '+y, eur(einn), 'bezahlte Rechnungen & Auszahlungen')}
+    ${kpi('Ausgaben '+y, eur(ausgS), ausg.length+' Belege')}
+    ${kpi('Überschuss '+y, eur(ue), 'vereinfachte EÜR', ue>=0?'pos':'neg')}
+    ${kpi('Offene Rechnungen', eur(sum(offen,'Brutto')), offen.length+' offen'+(ueber.length?` · <b class="neg">${ueber.length} überfällig</b>`:''))}
+    ${kpi('Aufträge '+y, auf.length, num(sum(auf,'Km'),0)+' km gefahren')}
+  </div>
+  <div class="card"><h3>Einnahmen & Ausgaben ${y}</h3>${chartSVG(mi,ma)}
+    <div class="legend"><span><i style="background:#0f5fa8"></i>Einnahmen</span><span><i style="background:#e08a3c"></i>Ausgaben</span></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Offene Rechnungen</h3>${offen.length ? `<div class="table-wrap"><table><tbody>${offen.sort((a,b) => (a.Faellig||'').localeCompare(b.Faellig||'')).map(r => `<tr><td>${esc(r.Title)}<div class="hint">${esc(kundeName(r.KundeId))}</div></td><td>fällig ${dDE(r.Faellig)}<div>${badge(rStatus(r))}</div></td><td class="num">${eur(r.Brutto)}</td><td><button class="btn sm" onclick="markPaid('${r.id}')">Bezahlt</button></td></tr>`).join('')}</tbody></table></div>` : empty('Keine offenen Rechnungen.')}</div>
+    <div class="card"><h3>Nächste Aufträge</h3>${next.length ? `<div class="table-wrap"><table><tbody>${next.map(a => `<tr><td>${dDE(a.Datum)}</td><td>${esc(a.Title)}<div class="hint">${esc([a.Von,a.Nach].filter(Boolean).join(' → '))}</div></td><td>${badge(a.Status)}</td><td class="num">${eur(a.Preis)}</td></tr>`).join('')}</tbody></table></div>` : empty('Keine geplanten Aufträge.')}</div>
+  </div>${ku}`;
+}
+
+/* ---------- Aufträge ---------- */
+function tblAuftraege(){
+  const f=FILTER.auftraege, q=f.q.toLowerCase();
+  const rows=DB.auftraege.filter(a => (!f.status||a.Status===f.status) && (!q||[a.Title,a.Von,a.Nach,kundeName(a.KundeId),a.Quelle,a.Notizen].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
+  if (!rows.length) return empty('Keine Aufträge gefunden.');
+  return `<div class="table-wrap"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th>Kunde</th><th>Strecke</th><th class="num">Km</th><th class="num">Preis</th><th>Quelle</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(a => `<tr><td>${dDE(a.Datum)}</td><td>${esc(a.Title)}</td><td>${esc(kundeName(a.KundeId))}</td><td>${esc([a.Von,a.Nach].filter(Boolean).join(' → '))}</td>
+    <td class="num">${a.Km!=null?num(a.Km,0):''}</td><td class="num">${eur(a.Preis)}</td><td>${esc(a.Quelle||'')}</td><td>${badge(a.Status)}</td>
+    <td><div class="actions">${['Anfrage','Geplant','Erledigt'].includes(a.Status)?`<button class="btn sm" onclick="rechnungAusAuftrag('${a.id}')">Rechnung</button>`:''}
+    <button class="btn sm" onclick="openForm('auftraege','${a.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('auftraege','${a.id}')">Löschen</button></div></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="4">${rows.length} Aufträge</td><td class="num">${num(sum(rows,'Km'),0)}</td><td class="num">${eur(sum(rows,'Preis'))}</td><td colspan="3"></td></tr></tfoot></table></div>`;
+}
+function pageAuftraege(){
+  const f=FILTER.auftraege;
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('auftraege','q',this.value)">
+    <select class="w-auto" onchange="setFilter('auftraege','status',this.value)"><option value="">Alle Status</option>${opts(AUFTRAG_STATUS,f.status)}</select>
+    <span class="grow"></span><button class="btn pri" onclick="openForm('auftraege')">+ Neuer Auftrag</button></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblAuftraege()}</div></div>`;
+}
+function rechnungAusAuftrag(id){
+  const a=DB.auftraege.find(x => x.id===id); if (!a) return;
+  if (!a.KundeId) toast('Hinweis: Dem Auftrag ist noch kein Kunde zugeordnet – bitte in der Rechnung auswählen.');
+  const strecke=[a.Von,a.Nach].filter(Boolean).join(' → ');
+  openDoc('rechnungen',null,{
+    KundeId:a.KundeId||'', Leistungsdatum:a.Datum, AuftragId:Number(a.id),
+    Positionen:JSON.stringify([{Beschreibung:a.Title+(strecke?' ('+strecke+')':''), Menge:1, Einheit:'Pauschal', Preis:Number(a.Preis)||0}])
+  });
+}
+
+/* ---------- Kunden ---------- */
+function kundenUmsatz(id){
+  return sum(DB.rechnungen.filter(r => String(r.KundeId)===id && r.Status==='Bezahlt'),'Brutto')
+       + sum(DB.auftraege.filter(a => String(a.KundeId)===id && a.Status==='Bezahlt'),'Preis');
+}
+function tblKunden(){
+  const q=FILTER.kunden.q.toLowerCase();
+  const rows=DB.kunden.filter(k => !q || [k.Title,k.Ansprechpartner,k.Ort,k.Telefon,k.Email].join(' ').toLowerCase().includes(q)).sort((a,b) => a.Title.localeCompare(b.Title,'de'));
+  if (!rows.length) return empty('Keine Kunden gefunden.');
+  return `<div class="table-wrap"><table><thead><tr><th>Nr.</th><th>Name</th><th>Ansprechpartner</th><th>Ort</th><th>Telefon</th><th>E-Mail</th><th class="num">Umsatz (bezahlt)</th><th></th></tr></thead><tbody>
+  ${rows.map(k => `<tr><td>K-${esc(k.id)}</td><td><a href="#" onclick="kundeDetails('${k.id}');return false">${esc(k.Title)}</a></td><td>${esc(k.Ansprechpartner)}</td><td>${esc([k.PLZ,k.Ort].filter(Boolean).join(' '))}</td>
+    <td>${k.Telefon?`<a href="tel:${esc(k.Telefon)}">${esc(k.Telefon)}</a>`:''}</td><td>${k.Email?`<a href="mailto:${esc(k.Email)}">${esc(k.Email)}</a>`:''}</td><td class="num">${eur(kundenUmsatz(k.id))}</td>
+    <td><div class="actions"><button class="btn sm" onclick="kundeDetails('${k.id}')">Details</button><button class="btn sm" onclick="openForm('kunden','${k.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('kunden','${k.id}')">Löschen</button></div></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function pageKunden(){
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(FILTER.kunden.q)}" oninput="setFilter('kunden','q',this.value)">
+    <span class="grow"></span><button class="btn pri" onclick="openForm('kunden')">+ Neuer Kunde</button></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblKunden()}</div></div>`;
+}
+function kundeDetails(id){
+  const k=DB.kunden.find(x => x.id===id); if (!k) return;
+  const re=DB.rechnungen.filter(r => String(r.KundeId)===id).sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
+  const an=DB.angebote.filter(r => String(r.KundeId)===id);
+  const au=DB.auftraege.filter(r => String(r.KundeId)===id).sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
+  const mini=(rows,cols) => rows.length ? `<table><tbody>${rows.map(cols).join('')}</tbody></table>` : '<div class="hint">keine</div>';
+  showModal(k.Title+' (K-'+k.id+')',`
+    <dl class="kv"><dt>Ansprechpartner</dt><dd>${esc(k.Ansprechpartner)||'—'}</dd><dt>Adresse</dt><dd>${esc(k.Strasse)}<br>${esc(k.PLZ)} ${esc(k.Ort)}</dd>
+    <dt>Telefon</dt><dd>${esc(k.Telefon)||'—'}</dd><dt>E-Mail</dt><dd>${esc(k.Email)||'—'}</dd><dt>Umsatz (bezahlt)</dt><dd><b>${eur(kundenUmsatz(id))}</b></dd>
+    ${k.Notizen?`<dt>Notizen</dt><dd>${esc(k.Notizen)}</dd>`:''}</dl>
+    <h3 style="margin:18px 0 6px;font-size:14px">Rechnungen</h3>${mini(re,r => `<tr><td>${esc(r.Title)}</td><td>${dDE(r.Datum)}</td><td>${badge(rStatus(r))}</td><td class="num">${eur(r.Brutto)}</td></tr>`)}
+    <h3 style="margin:18px 0 6px;font-size:14px">Angebote</h3>${mini(an,r => `<tr><td>${esc(r.Title)}</td><td>${dDE(r.Datum)}</td><td>${badge(r.Status)}</td><td class="num">${eur(r.Brutto)}</td></tr>`)}
+    <h3 style="margin:18px 0 6px;font-size:14px">Aufträge</h3>${mini(au,r => `<tr><td>${dDE(r.Datum)}</td><td>${esc(r.Title)}</td><td>${badge(r.Status)}</td><td class="num">${eur(r.Preis)}</td></tr>`)}
+    <div class="form-foot"><button class="btn" onclick="openForm('kunden','${id}')">Bearbeiten</button><button class="btn pri" onclick="closeModal();openDoc('rechnungen',null,{KundeId:'${id}'})">+ Rechnung</button></div>`);
+}
+
+/* ---------- Angebote & Rechnungen: Editor ---------- */
+function nextNumber(type,dateISO){
+  const isR=type==='rechnungen';
+  const pre=(isR?FIRMA.PraefixRechnung:FIRMA.PraefixAngebot)||(isR?'RE':'AN');
+  const base=pre+'-'+(dateISO||todayISO()).slice(0,4)+'-';
+  let max=0;
+  DB[type].forEach(x => { if ((x.Title||'').startsWith(base)){ const n=parseInt(x.Title.slice(base.length),10); if (n>max) max=n; } });
+  return base+String(max+1).padStart(4,'0');
+}
+function totalsOf(pos,satz){
+  const netto=r2(pos.reduce((s,p) => s+r2((Number(p.Menge)||0)*(Number(p.Preis)||0)),0));
+  const steuer=r2(netto*(Number(satz)||0)/100);
+  return {netto, steuer, brutto:r2(netto+steuer)};
+}
+function openDoc(type,id,prefill){
+  const isR=type==='rechnungen', t=todayISO();
+  const item=id ? DB[type].find(x => x.id===id) : null;
+  const d=item ? {...item} : Object.assign(
+    {Datum:t, KundeId:'', Status:isR?'Offen':'Entwurf', Steuersatz:FIRMA.Kleinunternehmer?0:(Number(FIRMA.UstSatz)||19), Notizen:''},
+    isR ? {Leistungsdatum:t, Faellig:addDays(t,Number(FIRMA.Zahlungsziel)||14)} : {GueltigBis:addDays(t,Number(FIRMA.AngebotGueltig)||30)},
+    prefill||{});
+  if (!item) d.Title=nextNumber(type,d.Datum);
+  EDIT={type, id:id||null, pos:safeJSON(d.Positionen,null)||[{Beschreibung:'',Menge:1,Einheit:'Pauschal',Preis:0}], extra:{AngebotId:d.AngebotId??null, AuftragId:d.AuftragId??null}};
+  const ku=!!FIRMA.Kleinunternehmer;
+  const warn=(isR && item && item.Status!=='Entwurf') ? `<div class="card" style="background:var(--warn-bg);border-color:#f0d9a8;padding:10px 14px;margin-bottom:14px">Diese Rechnung wurde bereits ausgestellt. Änderungen nur zur Korrektur von Tippfehlern – ansonsten stornieren und neu erstellen.</div>` : '';
+  showModal((item?'':'Neu: ')+(isR?'Rechnung':'Angebot')+' '+d.Title, `${warn}<form id="frm"><div class="form-grid">
+    <label class="f">Nummer *<input id="d_Title" value="${esc(d.Title)}" required ${item?'readonly':''}>${item?'':'<span class="hint">Fortlaufend – nur ändern, um an eine bestehende Nummerierung anzuschließen.</span>'}</label>
+    <label class="f">Kunde *${kundeSelect('d_KundeId',d.KundeId)}<span class="hint"><a href="#" onclick="quickKunde();return false">+ neuen Kunden anlegen</a></span></label>
+    <label class="f">${isR?'Rechnungsdatum':'Angebotsdatum'} *<input type="date" id="d_Datum" value="${d.Datum||''}" required></label>
+    ${isR ? `<label class="f">Leistungsdatum *<input type="date" id="d_Leistungsdatum" value="${d.Leistungsdatum||''}" required></label>
+             <label class="f">Fällig am<input type="date" id="d_Faellig" value="${d.Faellig||''}"></label>`
+          : `<label class="f">Gültig bis<input type="date" id="d_GueltigBis" value="${d.GueltigBis||''}"></label>`}
+    <label class="f">Status<select id="d_Status">${opts(isR?RECHNUNG_STATUS:ANGEBOT_STATUS,d.Status)}</select></label>
+    <label class="f">Umsatzsteuer<select id="d_Steuersatz" onchange="calcTotals()" ${ku?'disabled':''}>${[0,7,19].map(v => `<option value="${v}"${Number(d.Steuersatz)===v?' selected':''}>${v} %</option>`).join('')}</select>${ku?'<span class="hint">Kleinunternehmer (§ 19 UStG) – keine Umsatzsteuer</span>':''}</label>
+  </div>
+  <h3 style="margin:20px 0 8px;font-size:14px">Positionen</h3>
+  <div id="pos"></div>
+  <button type="button" class="btn sm" onclick="addPos()" style="margin-top:8px">+ Position</button>
+  <div class="totals" id="totals"></div>
+  <label class="f" style="margin-top:12px">Zusätzlicher Hinweis auf dem Dokument (optional)<textarea id="d_Notizen">${esc(d.Notizen||'')}</textarea></label>
+  <div class="form-foot"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button><button type="button" class="btn" onclick="saveDoc(true)">Speichern & PDF</button><button class="btn pri" type="submit">Speichern</button></div></form>`, true);
+  renderPos(); calcTotals();
+  $('#frm').onsubmit = e => { e.preventDefault(); saveDoc(false); };
+}
+function renderPos(){
+  $('#pos').innerHTML=`<div class="table-wrap"><table class="pos-table"><thead><tr><th style="width:46%">Beschreibung</th><th class="num" style="width:10%">Menge</th><th style="width:13%">Einheit</th><th class="num" style="width:15%">Einzelpreis €</th><th class="num">Gesamt</th><th></th></tr></thead><tbody>
+  ${EDIT.pos.map((p,i) => `<tr><td><input value="${esc(p.Beschreibung)}" oninput="setPos(${i},'Beschreibung',this.value)" placeholder="Leistung"></td>
+    <td><input type="number" step="0.01" value="${p.Menge}" oninput="setPos(${i},'Menge',this.value)"></td>
+    <td><input value="${esc(p.Einheit)}" list="einheiten" oninput="setPos(${i},'Einheit',this.value)"></td>
+    <td><input type="number" step="0.01" value="${p.Preis}" oninput="setPos(${i},'Preis',this.value)"></td>
+    <td class="num" id="pt${i}">${eur(r2(p.Menge*p.Preis))}</td><td><button type="button" class="btn sm danger" onclick="delPos(${i})" title="Entfernen">✕</button></td></tr>`).join('')}
+  </tbody></table></div><datalist id="einheiten"><option>Pauschal</option><option>Std.</option><option>km</option><option>Stück</option><option>Tag</option><option>Fahrt</option></datalist>`;
+}
+function setPos(i,k,v){
+  EDIT.pos[i][k] = (k==='Menge'||k==='Preis') ? (parseFloat(v)||0) : v;
+  if (k==='Menge'||k==='Preis'){ $('#pt'+i).textContent=eur(r2(EDIT.pos[i].Menge*EDIT.pos[i].Preis)); calcTotals(); }
+}
+function addPos(){ EDIT.pos.push({Beschreibung:'',Menge:1,Einheit:'Pauschal',Preis:0}); renderPos(); calcTotals(); }
+function delPos(i){ EDIT.pos.splice(i,1); if (!EDIT.pos.length) EDIT.pos.push({Beschreibung:'',Menge:1,Einheit:'Pauschal',Preis:0}); renderPos(); calcTotals(); }
+function calcTotals(){
+  const s=Number($('#d_Steuersatz').value), t=totalsOf(EDIT.pos,s);
+  $('#totals').innerHTML = s ? `<div><span>Netto</span><span>${eur(t.netto)}</span></div><div><span>USt ${s} %</span><span>${eur(t.steuer)}</span></div><div class="sum"><span>Gesamt</span><span>${eur(t.brutto)}</span></div>`
+                             : `<div class="sum"><span>Gesamtbetrag</span><span>${eur(t.brutto)}</span></div>`;
+}
+function quickKunde(){
+  const name=prompt('Name / Firma des neuen Kunden:'); if (!name || !name.trim()) return;
+  saveItem('kunden',null,{Title:name.trim()}).then(c => {
+    if (!c) return;
+    const sel=$('#d_KundeId'); if (!sel) return;
+    sel.insertAdjacentHTML('beforeend',`<option value="${c.id}">${esc(c.Title)}</option>`); sel.value=c.id;
+    toast('Kunde angelegt – Adresse bitte später unter „Kunden" ergänzen.');
+  });
+}
+async function saveDoc(andPrint){
+  const type=EDIT.type, isR=type==='rechnungen', ed=EDIT;
+  const v=k => { const el=$('#d_'+k); return el ? el.value.trim() : undefined; };
+  const pos=ed.pos.filter(p => String(p.Beschreibung).trim() || Number(p.Preis));
+  if (!v('KundeId')) return toast('Bitte einen Kunden auswählen.',true);
+  if (!pos.length) return toast('Bitte mindestens eine Position erfassen.',true);
+  const title=v('Title');
+  if (!ed.id && DB[type].some(x => x.Title===title)) return toast('Diese Nummer ist bereits vergeben.',true);
+  const satz=Number(v('Steuersatz'))||0, t=totalsOf(pos,satz);
+  const obj={Title:title, KundeId:v('KundeId'), Datum:v('Datum'), Status:v('Status'), Positionen:JSON.stringify(pos), Steuersatz:satz, Netto:t.netto, Steuer:t.steuer, Brutto:t.brutto, Notizen:v('Notizen')};
+  if (isR){
+    obj.Leistungsdatum=v('Leistungsdatum'); obj.Faellig=v('Faellig');
+    if (ed.extra.AngebotId) obj.AngebotId=ed.extra.AngebotId;
+    if (ed.extra.AuftragId) obj.AuftragId=ed.extra.AuftragId;
+    const old=ed.id && DB.rechnungen.find(x => x.id===ed.id);
+    if (obj.Status==='Bezahlt') obj.BezahltAm=(old && old.BezahltAm) || todayISO();
+  } else obj.GueltigBis=v('GueltigBis');
+  const saved=await saveItem(type,ed.id,obj); if (!saved) return;
+  if (!ed.id && isR){
+    if (ed.extra.AuftragId) await saveItem('auftraege',String(ed.extra.AuftragId),{Status:'Abgerechnet'});
+    if (ed.extra.AngebotId) await saveItem('angebote',String(ed.extra.AngebotId),{Status:'Angenommen'});
+  }
+  closeModal(); render(); toast('Gespeichert.');
+  if (andPrint) printDoc(type,saved.id);
+}
+
+/* ---------- Angebote ---------- */
+function tblAngebote(){
+  const f=FILTER.angebote, q=f.q.toLowerCase();
+  const rows=DB.angebote.filter(a => (!f.status||a.Status===f.status) && (!q||[a.Title,kundeName(a.KundeId)].join(' ').toLowerCase().includes(q))).sort((a,b) => (b.Title||'').localeCompare(a.Title||''));
+  if (!rows.length) return empty('Keine Angebote vorhanden.');
+  return `<div class="table-wrap"><table><thead><tr><th>Nummer</th><th>Datum</th><th>Kunde</th><th>Gültig bis</th><th class="num">Betrag</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(a => { const conv=DB.rechnungen.some(r => String(r.AngebotId)===a.id);
+    return `<tr><td>${esc(a.Title)}</td><td>${dDE(a.Datum)}</td><td>${esc(kundeName(a.KundeId))}</td><td>${dDE(a.GueltigBis)}</td><td class="num">${eur(a.Brutto)}</td><td>${badge(a.Status)}${conv?' <span class="hint">→ Rechnung</span>':''}</td>
+    <td><div class="actions"><button class="btn sm" onclick="printDoc('angebote','${a.id}')">PDF</button>${!conv && a.Status!=='Abgelehnt'?`<button class="btn sm" onclick="angebotZuRechnung('${a.id}')">→ Rechnung</button>`:''}
+    <button class="btn sm" onclick="openDoc('angebote','${a.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('angebote','${a.id}')">Löschen</button></div></td></tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+function pageAngebote(){
+  const f=FILTER.angebote;
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('angebote','q',this.value)">
+    <select class="w-auto" onchange="setFilter('angebote','status',this.value)"><option value="">Alle Status</option>${opts(ANGEBOT_STATUS,f.status)}</select>
+    <span class="grow"></span><button class="btn pri" onclick="openDoc('angebote')">+ Neues Angebot</button></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblAngebote()}</div></div>`;
+}
+function angebotZuRechnung(id){
+  const a=DB.angebote.find(x => x.id===id); if (!a) return;
+  openDoc('rechnungen',null,{KundeId:a.KundeId, Positionen:a.Positionen, Steuersatz:a.Steuersatz, AngebotId:Number(a.id)});
+}
+
+/* ---------- Rechnungen ---------- */
+function tblRechnungen(){
+  const f=FILTER.rechnungen, q=f.q.toLowerCase();
+  const rows=DB.rechnungen.filter(r => (!f.status||rStatus(r)===f.status) && (!q||[r.Title,kundeName(r.KundeId)].join(' ').toLowerCase().includes(q))).sort((a,b) => (b.Title||'').localeCompare(a.Title||''));
+  if (!rows.length) return empty('Keine Rechnungen vorhanden.');
+  const aktiv=rows.filter(r => r.Status!=='Storniert' && r.Status!=='Entwurf');
+  return `<div class="table-wrap"><table><thead><tr><th>Nummer</th><th>Datum</th><th>Kunde</th><th>Fällig</th><th class="num">Betrag</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${esc(r.Title)}</td><td>${dDE(r.Datum)}</td><td>${esc(kundeName(r.KundeId))}</td><td>${dDE(r.Faellig)}</td><td class="num">${eur(r.Brutto)}</td>
+    <td>${badge(rStatus(r))}${r.Status==='Bezahlt'&&r.BezahltAm?`<div class="hint">am ${dDE(r.BezahltAm)}</div>`:''}</td>
+    <td><div class="actions"><button class="btn sm" onclick="printDoc('rechnungen','${r.id}')">PDF</button>
+    ${r.Status==='Offen'?`<button class="btn sm" onclick="markPaid('${r.id}')">Bezahlt</button>`:''}
+    <button class="btn sm" onclick="openDoc('rechnungen','${r.id}')">Bearbeiten</button>
+    ${r.Status==='Offen'||r.Status==='Bezahlt'?`<button class="btn sm danger" onclick="stornieren('${r.id}')">Stornieren</button>`:''}
+    ${r.Status==='Entwurf'?`<button class="btn sm danger" onclick="deleteItem('rechnungen','${r.id}')">Löschen</button>`:''}</div></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="4">${aktiv.length} ausgestellt (ohne Entwürfe/Stornos)</td><td class="num">${eur(sum(aktiv,'Brutto'))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+}
+function pageRechnungen(){
+  const f=FILTER.rechnungen;
+  return `<div class="toolbar"><input style="max-width:320px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('rechnungen','q',this.value)">
+    <select class="w-auto" onchange="setFilter('rechnungen','status',this.value)"><option value="">Alle Status</option>${opts([...RECHNUNG_STATUS,'Überfällig'],f.status)}</select>
+    <span class="grow"></span><button class="btn pri" onclick="openDoc('rechnungen')">+ Neue Rechnung</button></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblRechnungen()}</div></div>`;
+}
+async function markPaid(id){
+  const r=DB.rechnungen.find(x => x.id===id); if (!r) return;
+  const inp=prompt(`Zahlungseingang für ${r.Title} (${eur(r.Brutto)}) am:`, dDE(todayISO())); if (inp===null) return;
+  const iso=parseDE(inp); if (!iso) return toast('Bitte Datum im Format TT.MM.JJJJ eingeben.',true);
+  if (await saveItem('rechnungen',id,{Status:'Bezahlt', BezahltAm:iso})){ render(); toast('Als bezahlt markiert.'); }
+}
+async function stornieren(id){
+  const r=DB.rechnungen.find(x => x.id===id); if (!r) return;
+  if (!confirm(`Rechnung ${r.Title} stornieren? Die Rechnung bleibt zur Nachvollziehbarkeit erhalten.`)) return;
+  const note=(r.Notizen?r.Notizen+'\n':'')+'Storniert am '+dDE(todayISO());
+  if (await saveItem('rechnungen',id,{Status:'Storniert', Notizen:note})){ render(); toast('Rechnung storniert.'); }
+}
+
+/* ---------- Ausgaben ---------- */
+const vst = a => { const s=Number(a.MwStSatz)||0, b=Number(a.Betrag)||0; return r2(b-b/(1+s/100)); };
+function tblAusgaben(){
+  const f=FILTER.ausgaben, q=f.q.toLowerCase();
+  const rows=DB.ausgaben.filter(a => (!f.year||yearOf(a.Datum)===Number(f.year)) && (!f.kat||a.Kategorie===f.kat) && (!q||[a.Title,a.Kategorie,a.Notizen].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => (b.Datum||'').localeCompare(a.Datum||''));
+  if (!rows.length) return empty('Keine Ausgaben gefunden.');
+  const byKat={}; rows.forEach(a => byKat[a.Kategorie]=(byKat[a.Kategorie]||0)+(Number(a.Betrag)||0));
+  const total=sum(rows,'Betrag');
+  return `<div class="table-wrap"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th>Kategorie</th><th>Zahlungsart</th><th class="num">Betrag</th><th class="num">darin MwSt</th><th></th></tr></thead><tbody>
+  ${rows.map(a => `<tr><td>${dDE(a.Datum)}</td><td>${esc(a.Title)}</td><td>${esc(a.Kategorie)}</td><td>${esc(a.Zahlungsart)}</td><td class="num">${eur(a.Betrag)}</td><td class="num">${eur(vst(a))}</td>
+    <td><div class="actions"><button class="btn sm" onclick="openForm('ausgaben','${a.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteItem('ausgaben','${a.id}')">Löschen</button></div></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="4">${rows.length} Belege</td><td class="num">${eur(total)}</td><td class="num">${eur(rows.reduce((s,a) => s+vst(a),0))}</td><td></td></tr></tfoot></table></div>
+  <div style="padding:16px 18px;border-top:1px solid var(--line)"><h3 style="margin:0 0 10px;font-size:14px">Nach Kategorie</h3>
+  ${Object.entries(byKat).sort((a,b) => b[1]-a[1]).map(([k,v]) => `<div style="display:flex;gap:12px;align-items:center;margin:4px 0"><span style="width:170px">${esc(k)}</span><div class="progress" style="flex:1;margin:0"><div style="width:${total?v/total*100:0}%;background:var(--acc)"></div></div><span class="num" style="width:110px;text-align:right">${eur(v)}</span></div>`).join('')}</div>`;
+}
+function pageAusgaben(){
+  const f=FILTER.ausgaben;
+  const years=[...new Set([new Date().getFullYear(), ...DB.ausgaben.map(a => yearOf(a.Datum))].filter(Boolean))].sort((a,b) => b-a);
+  return `<div class="toolbar"><input style="max-width:280px" placeholder="Suchen …" value="${esc(f.q)}" oninput="setFilter('ausgaben','q',this.value)">
+    <select class="w-auto" onchange="setFilter('ausgaben','year',this.value)"><option value="">Alle Jahre</option>${opts(years,f.year)}</select>
+    <select class="w-auto" onchange="setFilter('ausgaben','kat',this.value)"><option value="">Alle Kategorien</option>${opts(AUSGABE_KAT,f.kat)}</select>
+    <span class="grow"></span><button class="btn pri" onclick="openForm('ausgaben')">+ Neue Ausgabe</button></div>
+  <div class="card" style="padding:0"><div id="tbl">${tblAusgaben()}</div></div>
+  <p class="hint">Belege (Kassenzettel, Rechnungen) bitte zusätzlich aufbewahren – z. B. als PDF in der SharePoint-Dokumentbibliothek „Belege".</p>`;
+}
+const TABLES = { auftraege:tblAuftraege, kunden:tblKunden, angebote:tblAngebote, rechnungen:tblRechnungen, ausgaben:tblAusgaben };
+
+/* ---------- Druck / PDF ---------- */
+function printDoc(type,id){
+  const d=DB[type].find(x => x.id===id); if (!d) return;
+  const isR=type==='rechnungen', F=FIRMA, k=DB.kunden.find(x => x.id===String(d.KundeId))||{};
+  const pos=safeJSON(d.Positionen,[]), satz=Number(d.Steuersatz)||0;
+  const ort=[F.PLZ,F.Ort].filter(Boolean).join(' ');
+  const absender=[F.Firmenname+(F.Inhaber?' · '+F.Inhaber:''),F.Strasse,ort].filter(Boolean).join(' · ');
+  const meta=[[isR?'Rechnungsnr.':'Angebotsnr.',d.Title],[isR?'Rechnungsdatum':'Datum',dDE(d.Datum)]];
+  if (isR) meta.push(['Leistungsdatum',dDE(d.Leistungsdatum)]);
+  meta.push(['Kundennr.','K-'+(k.id||'')]);
+  if (isR && d.Faellig) meta.push(['Zahlbar bis',dDE(d.Faellig)]);
+  if (!isR && d.GueltigBis) meta.push(['Gültig bis',dDE(d.GueltigBis)]);
+  const html=`<div class="doc">
+    <div class="doc-head"><div class="doc-name">${esc(F.Firmenname)}</div>${F.Inhaber?`<div>Inhaber: ${esc(F.Inhaber)}</div>`:''}<div>${esc(F.Strasse)}</div><div>${esc(ort)}</div>${F.Telefon?`<div>Tel. ${esc(F.Telefon)}</div>`:''}${F.Email?`<div>${esc(F.Email)}</div>`:''}${F.Webseite?`<div>${esc(F.Webseite)}</div>`:''}</div>
+    <div class="doc-top"><div class="doc-addr"><div class="doc-sender">${esc(absender)}</div><div>${esc(k.Title||'')}</div>${k.Ansprechpartner?`<div>${esc(k.Ansprechpartner)}</div>`:''}<div>${esc(k.Strasse||'')}</div><div>${esc([k.PLZ,k.Ort].filter(Boolean).join(' '))}</div></div>
+      <table class="doc-meta"><tbody>${meta.map(m => `<tr><td>${esc(m[0])}</td><td><b>${esc(m[1])}</b></td></tr>`).join('')}</tbody></table></div>
+    <h1>${isR?'Rechnung':'Angebot'} ${esc(d.Title)}</h1>
+    <p>${esc(isR?F.Rechnungseinleitung:F.Angebotstext)}</p>
+    <table class="items"><thead><tr><th>Pos.</th><th>Beschreibung</th><th style="text-align:right">Menge</th><th>Einheit</th><th style="text-align:right">Einzelpreis</th><th style="text-align:right">Gesamt</th></tr></thead><tbody>
+    ${pos.map((p,i) => `<tr><td>${i+1}</td><td>${esc(p.Beschreibung)}</td><td style="text-align:right">${num(p.Menge,Number(p.Menge)%1?2:0)}</td><td>${esc(p.Einheit)}</td><td style="text-align:right">${eur(p.Preis)}</td><td style="text-align:right">${eur(r2(p.Menge*p.Preis))}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="dtot">${satz?`<div><span>Nettobetrag</span><span>${eur(d.Netto)}</span></div><div><span>zzgl. USt ${satz} %</span><span>${eur(d.Steuer)}</span></div>`:''}<div class="sum"><span>${isR?'Rechnungsbetrag':'Angebotssumme'}</span><span>${eur(d.Brutto)}</span></div></div>
+    ${!satz && F.Kleinunternehmer?'<p>Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.</p>':''}
+    ${d.Notizen && d.Status!=='Storniert'?`<p>${esc(d.Notizen).replace(/\n/g,'<br>')}</p>`:''}
+    ${isR ? `<p>Bitte überweisen Sie den Betrag von <b>${eur(d.Brutto)}</b>${d.Faellig?' bis zum <b>'+dDE(d.Faellig)+'</b>':''} unter Angabe der Rechnungsnummer <b>${esc(d.Title)}</b> auf das unten genannte Konto.</p><p>${esc(F.Rechnungstext)}</p>`
+          : `<p>Ich freue mich auf Ihren Auftrag.</p>`}
+    <p>Mit freundlichen Grüßen<br>${esc(F.Inhaber||F.Firmenname)}</p>
+    <div class="doc-foot">
+      <div><b>${esc(F.Firmenname)}</b>${F.Inhaber?'<br>Inh. '+esc(F.Inhaber):''}<br>${esc(F.Strasse)}<br>${esc(ort)}</div>
+      <div>${F.Telefon?'Tel. '+esc(F.Telefon)+'<br>':''}${F.Email?esc(F.Email)+'<br>':''}${esc(F.Webseite||'')}</div>
+      <div>${F.Bank?esc(F.Bank)+'<br>':''}${F.IBAN?'IBAN '+esc(F.IBAN)+'<br>':''}${F.BIC?'BIC '+esc(F.BIC):''}</div>
+      <div>${F.Steuernummer?'Steuernr. '+esc(F.Steuernummer)+'<br>':''}${F.UstId?'USt-IdNr. '+esc(F.UstId):''}</div>
+    </div></div>`;
+  $('#print-area').innerHTML=html;
+  const missing=['Strasse','Ort','IBAN'].filter(x => !F[x]).concat(F.Steuernummer||F.UstId?[]:['Steuernummer']);
+  if (isR && missing.length) toast('Hinweis: Firmendaten unvollständig ('+missing.join(', ')+') – bitte unter „Admin" ergänzen.',true);
+  const old=document.title; document.title=(isR?'Rechnung ':'Angebot ')+d.Title+' '+(k.Title||'');
+  setTimeout(() => { window.print(); document.title=old; }, 60);
+}
+
+/* ---------- EÜR-Export & Datensicherung ---------- */
+function exportEUR(y){
+  const rows=[['Typ','Datum','Beleg','Beschreibung','Kategorie','Betrag brutto','darin USt/Vorsteuer']];
+  einnahmenListe(y).sort((a,b) => a.Datum.localeCompare(b.Datum)).forEach(e => rows.push(['Einnahme',dDE(e.Datum),e.Beleg,e.Text,'Betriebseinnahmen',num(e.Betrag),num(e.Steuer)]));
+  DB.ausgaben.filter(a => yearOf(a.Datum)===y).sort((a,b) => a.Datum.localeCompare(b.Datum)).forEach(a => rows.push(['Ausgabe',dDE(a.Datum),a.Notizen||'',a.Title,a.Kategorie,num(-(Number(a.Betrag)||0)),num(vst(a))]));
+  const csv='﻿'+rows.map(r => r.map(c => `"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  download(`STL_EUER_${y}.csv`,csv,'text/csv;charset=utf-8');
+}
+function exportBackup(){
+  download(`STL_Sicherung_${todayISO()}.json`, JSON.stringify({app:'STL Verwaltung', version:1, exportiert:new Date().toISOString(), firma:FIRMA, data:DB},null,2), 'application/json');
+}
+async function importBackup(input){
+  const file=input.files[0]; input.value=''; if (!file) return;
+  const b=safeJSON(await file.text(),null);
+  if (!b || !b.data) return toast('Ungültige Sicherungsdatei.',true);
+  const n=['kunden','auftraege','angebote','rechnungen','ausgaben'].reduce((s,e) => s+(b.data[e]||[]).length,0);
+  if (!confirm(`Sicherung einspielen? Es werden ${n} Datensätze zusätzlich angelegt (${backend.label()}). Vorhandene Daten bleiben erhalten.`)) return;
+  busy(true);
+  const map={kunden:{}, auftraege:{}, angebote:{}}; let done=0;
+  try {
+    for (const ent of ['kunden','auftraege','angebote','rechnungen','ausgaben']){
+      for (const it of (b.data[ent]||[])){
+        const o={...it}, oldId=o.id; delete o.id;
+        if (o.KundeId!=null && o.KundeId!=='') o.KundeId=map.kunden[String(o.KundeId)] ?? null;
+        if (ent==='rechnungen'){
+          if (o.AngebotId) o.AngebotId=map.angebote[String(o.AngebotId)] ?? null;
+          if (o.AuftragId) o.AuftragId=map.auftraege[String(o.AuftragId)] ?? null;
+        }
+        const c=await backend.create(ent,o);
+        if (map[ent]) map[ent][String(oldId)]=Number(c.id);
+        DB[ent].push(c); done++;
+        if (done%10===0) toast(`Import läuft … ${done}/${n}`);
+      }
+    }
+    if (b.firma) await saveFirma(b.firma);
+    toast(`Sicherung eingespielt (${done} Datensätze).`); render();
+  } catch(e){ toast(`Import nach ${done} Datensätzen abgebrochen: ${e.message}`,true); render(); }
+  finally { busy(false); }
+}
+async function seedDemo(){
+  if (!(backend instanceof LocalBackend)) return;
+  const t=todayISO(), y=t.slice(0,4), d=n => addDays(t,n);
+  const k1=await backend.create('kunden',{Title:'Möbelhaus Rheinland GmbH',Ansprechpartner:'Frau Schneider',Strasse:'Industriestr. 12',PLZ:'50126',Ort:'Bergheim',Telefon:'02271 123456',Email:'info@moebel-rheinland.example'});
+  const k2=await backend.create('kunden',{Title:'Thomas Becker',Strasse:'Lindenweg 4',PLZ:'50667',Ort:'Köln',Telefon:'0171 2345678'});
+  const k3=await backend.create('kunden',{Title:'Kanzlei Weber & Partner',Ansprechpartner:'Herr Weber',Strasse:'Ringstr. 88',PLZ:'41460',Ort:'Neuss',Email:'buero@weber.example'});
+  await backend.create('auftraege',{Title:'Sofa-Lieferung',Datum:d(-40),KundeId:k1.id,Von:'Bergheim',Nach:'Kerpen',Km:24,Preis:120,Quelle:'Direkt',Status:'Abgerechnet'});
+  await backend.create('auftraege',{Title:'Maxmove: Waschmaschine',Datum:d(-25),Von:'Köln-Ehrenfeld',Nach:'Pulheim',Km:18,Preis:65,Quelle:'Maxmove',Status:'Bezahlt'});
+  await backend.create('auftraege',{Title:'Maxmove: Küchenmöbel',Datum:d(-12),Von:'Frechen',Nach:'Hürth',Km:15,Preis:85,Quelle:'Maxmove',Status:'Bezahlt'});
+  await backend.create('auftraege',{Title:'Umzug 1-Zimmer-Wohnung',Datum:d(-3),KundeId:k2.id,Von:'Köln',Nach:'Bergheim',Km:31,Preis:280,Quelle:'Check24',Status:'Erledigt'});
+  await backend.create('auftraege',{Title:'Aktentransport Archiv',Datum:d(5),KundeId:k3.id,Von:'Neuss',Nach:'Düsseldorf',Km:14,Preis:190,Quelle:'Empfehlung',Status:'Geplant'});
+  const an=await backend.create('angebote',{Title:'AN-'+y+'-0001',KundeId:k3.id,Datum:d(-8),GueltigBis:d(22),Status:'Gesendet',Positionen:JSON.stringify([{Beschreibung:'Aktentransport Neuss → Düsseldorf inkl. Hebebühne',Menge:1,Einheit:'Pauschal',Preis:190}]),Steuersatz:0,Netto:190,Steuer:0,Brutto:190});
+  void an;
+  await backend.create('rechnungen',{Title:'RE-'+y+'-0001',KundeId:k1.id,Datum:d(-38),Leistungsdatum:d(-40),Faellig:d(-24),Status:'Bezahlt',BezahltAm:d(-30),Positionen:JSON.stringify([{Beschreibung:'Sofa-Lieferung Bergheim → Kerpen',Menge:1,Einheit:'Pauschal',Preis:120}]),Steuersatz:0,Netto:120,Steuer:0,Brutto:120,AuftragId:4});
+  await backend.create('rechnungen',{Title:'RE-'+y+'-0002',KundeId:k2.id,Datum:d(-20),Leistungsdatum:d(-21),Faellig:d(-6),Status:'Offen',Positionen:JSON.stringify([{Beschreibung:'Transport Einzelmöbel',Menge:2,Einheit:'Std.',Preis:55}]),Steuersatz:0,Netto:110,Steuer:0,Brutto:110});
+  await backend.create('ausgaben',{Title:'Diesel',Datum:d(-30),Kategorie:'Kraftstoff',Betrag:92.4,MwStSatz:19,Zahlungsart:'Karte'});
+  await backend.create('ausgaben',{Title:'Diesel',Datum:d(-10),Kategorie:'Kraftstoff',Betrag:88.1,MwStSatz:19,Zahlungsart:'Karte'});
+  await backend.create('ausgaben',{Title:'Kfz-Versicherung Renault Master (Monat)',Datum:d(-15),Kategorie:'Versicherung',Betrag:96,MwStSatz:0,Zahlungsart:'Lastschrift'});
+  await backend.create('ausgaben',{Title:'Spanngurte & Decken',Datum:d(-35),Kategorie:'Sonstiges',Betrag:54.9,MwStSatz:19,Zahlungsart:'Karte'});
+  store.set('stl_demo_seeded','1');
+  await loadAll();
+}
+
+/* ---------- Admin ---------- */
+function pageAdmin(){
+  const F=FIRMA;
+  const fld=(k,l,t='text') => `<label class="f">${esc(l)}<input id="a_${k}" type="${t}" value="${esc(F[k]??'')}"></label>`;
+  const ta=(k,l) => `<label class="f full">${esc(l)}<textarea id="a_${k}">${esc(F[k]??'')}</textarea></label>`;
+  const isDemo=backend instanceof LocalBackend;
+  const counts=['kunden','auftraege','angebote','rechnungen','ausgaben'].map(e => `${ENT_LABEL[e]}: ${DB[e].length}`).join(' · ');
+  const years=[...new Set([new Date().getFullYear(), ...DB.rechnungen.map(r => yearOf(r.Datum)), ...DB.ausgaben.map(a => yearOf(a.Datum))].filter(Boolean))].sort((a,b) => b-a);
+  return `
+  <div class="card"><h3>Firmendaten</h3><p class="hint" style="margin-top:-6px">Erscheinen auf Rechnungen und Angeboten (Pflichtangaben nach § 14 UStG: Name, Anschrift, Steuernummer oder USt-IdNr.).</p>
+    <div class="form-grid">${fld('Firmenname','Firmenname *')}${fld('Inhaber','Inhaber/in')}${fld('Strasse','Straße und Hausnummer')}
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px">${fld('PLZ','PLZ')}${fld('Ort','Ort')}</div>
+      ${fld('Telefon','Telefon','tel')}${fld('Email','E-Mail','email')}${fld('Webseite','Webseite')}${fld('Steuernummer','Steuernummer')}
+      ${fld('UstId','USt-IdNr. (falls vorhanden)')}${fld('Bank','Bank')}${fld('IBAN','IBAN')}${fld('BIC','BIC')}</div></div>
+  <div class="card"><h3>Steuer, Nummern & Texte</h3><div class="form-grid">
+      <label class="chk full"><input type="checkbox" id="a_Kleinunternehmer" ${F.Kleinunternehmer?'checked':''}> Kleinunternehmer nach § 19 UStG (keine Umsatzsteuer auf Rechnungen)</label>
+      ${fld('UstSatz','Standard-USt-Satz (%) – nur ohne Kleinunternehmerregelung','number')}${fld('Umsatzgrenze','Kleinunternehmer-Grenze (€)','number')}
+      ${fld('Zahlungsziel','Zahlungsziel (Tage)','number')}${fld('AngebotGueltig','Angebote gültig (Tage)','number')}
+      ${fld('PraefixRechnung','Präfix Rechnungsnummer')}${fld('PraefixAngebot','Präfix Angebotsnummer')}
+      ${ta('Rechnungseinleitung','Einleitung Rechnung')}${ta('Rechnungstext','Schlusstext Rechnung')}${ta('Angebotstext','Einleitung Angebot')}</div>
+    <div class="form-foot"><button class="btn pri" onclick="saveAdmin()">Firmendaten speichern</button></div></div>
+  ${connectionCard()}
+  <div class="card"><h3>Datensicherung & Export</h3>
+    <div class="toolbar"><button class="btn" onclick="exportBackup()">Sicherung herunterladen (JSON)</button>
+      <label class="btn">Sicherung einspielen …<input type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)"></label>
+      <select class="w-auto" id="eurYear">${opts(years,new Date().getFullYear())}</select><button class="btn" onclick="exportEUR(Number($('#eurYear').value))">EÜR-Export (CSV für Steuerberater)</button></div>
+    ${isDemo?`<div class="toolbar"><button class="btn" onclick="seedDemo().then(()=>{render();toast('Beispieldaten geladen.')})">Beispieldaten laden</button><button class="btn danger" onclick="wipeDemo()">Alle Demo-Daten löschen</button></div>`:''}
+    <p class="hint">Umzug Demo → SharePoint: im Demo-Modus Sicherung herunterladen, auf SharePoint umstellen, Sicherung einspielen.</p></div>
+  <div class="card"><h3>Info</h3><dl class="kv"><dt>Speicher</dt><dd>${esc(backend.label())}${!isDemo?' – '+esc(CONFIG.siteUrl):''}</dd><dt>Angemeldet</dt><dd>${esc(backend.userName()||'—')}</dd><dt>Datensätze</dt><dd>${counts}</dd></dl></div>`;
+}
+function connectionCard(){
+  const c=CONFIG, redirect=location.origin+location.pathname;
+  return `<div class="card"><h3>Datenbank-Verbindung</h3><div class="form-grid">
+    <label class="f">Speicherort<select id="c_mode"><option value="demo"${c.mode!=='sharepoint'?' selected':''}>Demo (nur dieser Browser)</option><option value="sharepoint"${c.mode==='sharepoint'?' selected':''}>SharePoint (Microsoft 365)</option></select></label>
+    <label class="f">SharePoint-Site-URL<input id="c_siteUrl" value="${esc(c.siteUrl)}" placeholder="https://firma.sharepoint.com/sites/STL-Verwaltung"></label>
+    <label class="f">Tenant-ID (Verzeichnis-ID)<input id="c_tenantId" value="${esc(c.tenantId)}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+    <label class="f">Client-ID (Anwendungs-ID)<input id="c_clientId" value="${esc(c.clientId)}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+    <div class="full hint">Umleitungs-URI für die App-Registrierung (Plattform „Single-Page-Anwendung"): <b>${esc(redirect)}</b><br>
+    Die Einstellungen gelten für diesen Browser. Für alle Geräte trägst du sie in <code>index.html</code> unter <code>DEFAULT_CONFIG</code> ein.</div></div>
+    <div class="form-foot"><button class="btn" onclick="testConnection()">Verbindung testen</button><button class="btn pri" onclick="saveConnection()">Speichern & neu laden</button></div></div>`;
+}
+function readConn(){ return { mode:$('#c_mode').value, siteUrl:$('#c_siteUrl').value.trim().replace(/\/+$/,''), tenantId:$('#c_tenantId').value.trim(), clientId:$('#c_clientId').value.trim() }; }
+function saveConnection(){ CONFIG={...CONFIG, ...readConn()}; store.set('stl_config',JSON.stringify(CONFIG)); location.reload(); }
+async function testConnection(){
+  const c=readConn();
+  if (c.mode!=='sharepoint') return toast('Demo-Modus benötigt keine Verbindung.');
+  busy(true);
+  try {
+    const gb=new GraphBackend(c); await gb.init(); if (gb.needsLogin()) await gb.login();
+    await gb.site();
+    const res=[];
+    for (const ent of Object.keys(LISTS)){ try { await gb.g(gb.lp(ent)+'?$select=id'); res.push('✓ '+LISTS[ent]); } catch(e){ res.push('✗ '+LISTS[ent]); } }
+    const ok=res.every(r => r.startsWith('✓'));
+    toast((ok?'Verbindung OK: ':'Site gefunden, aber Listen fehlen: ')+res.join('  '), !ok);
+  } catch(e){ toast('Verbindung fehlgeschlagen: '+e.message,true); }
+  finally { busy(false); }
+}
+async function saveAdmin(){
+  const g=k => $('#a_'+k).value.trim();
+  const obj={};
+  ['Firmenname','Inhaber','Strasse','PLZ','Ort','Telefon','Email','Webseite','Steuernummer','UstId','Bank','BIC','PraefixRechnung','PraefixAngebot','Rechnungseinleitung','Rechnungstext','Angebotstext'].forEach(k => obj[k]=g(k));
+  obj.IBAN=g('IBAN').replace(/\s+/g,'').replace(/(.{4})/g,'$1 ').trim().toUpperCase();
+  ['UstSatz','Umsatzgrenze','Zahlungsziel','AngebotGueltig'].forEach(k => obj[k]=Number(g(k))||0);
+  obj.Kleinunternehmer=$('#a_Kleinunternehmer').checked;
+  if (!obj.Firmenname) return toast('Bitte einen Firmennamen eingeben.',true);
+  busy(true);
+  try { await saveFirma(obj); toast('Firmendaten gespeichert.'); render(); }
+  catch(e){ toast('Fehler beim Speichern: '+e.message,true); }
+  finally { busy(false); }
+}
+async function wipeDemo(){
+  if (!confirm('Alle Demo-Daten in diesem Browser löschen?')) return;
+  backend.wipe(); store.set('stl_demo_seeded','1'); await loadAll(); render(); toast('Demo-Daten gelöscht.');
+}
+
+/* ---------- Start ---------- */
+function renderUser(){
+  const isDemo=backend instanceof LocalBackend;
+  $('#userinfo').innerHTML=`${esc(backend.userName())} <span class="badge ${isDemo?'b-warn':'b-ok'}">${isDemo?'Demo':'SharePoint'}</span>${!isDemo && !backend.needsLogin()?' <button class="btn sm" onclick="doLogout()">Abmelden</button>':''}`;
+  $('#side-foot').textContent=isDemo?'Demo-Modus: Daten nur in diesem Browser':'Daten in SharePoint';
+}
+function showLogin(){
+  $('#page-title').textContent='Anmeldung';
+  $('#content').innerHTML=`<div class="card" style="max-width:460px;margin:60px auto;text-align:center"><h3>Anmeldung erforderlich</h3>
+    <p class="hint">Mit deinem Microsoft-365-Konto anmelden, um auf die Firmendaten in SharePoint zuzugreifen.</p>
+    <button class="btn pri" onclick="doLogin()">Mit Microsoft anmelden</button>
+    <p style="margin-top:18px"><a href="#" onclick="showModal('Verbindung',connectionCard());return false">Verbindungseinstellungen</a></p></div>`;
+}
+function showFatal(e){
+  $('#page-title').textContent='Verbindungsproblem';
+  $('#content').innerHTML=`<div class="card" style="border-color:#e9b8b2;background:var(--bad-bg)"><h3>Daten konnten nicht geladen werden</h3><div>${esc(e.message||e)}</div></div>${connectionCard()}`;
+}
+async function startData(){
+  await loadAll();
+  if (backend instanceof LocalBackend && !store.get('stl_demo_seeded') && !DB.kunden.length) await seedDemo();
+  renderUser();
+  go(location.hash.slice(1)||'dashboard');
+}
+async function doLogin(){
+  try { await backend.login(); await startData(); }
+  catch(e){ toast('Anmeldung fehlgeschlagen: '+e.message,true); }
+}
+async function doLogout(){ try { await backend.logout(); } catch(e){} location.reload(); }
+async function boot(){
+  backend = CONFIG.mode==='sharepoint' ? new GraphBackend(CONFIG) : new LocalBackend();
+  try {
+    await backend.init();
+    renderUser();
+    if (backend.needsLogin()){ showLogin(); return; }
+    await startData();
+  } catch(e){ console.error(e); showFatal(e); }
+}
+boot();
+</script>
+</body>
+</html>
