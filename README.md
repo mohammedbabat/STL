@@ -60,16 +60,20 @@ Weitere Admins: unter **Admin → Einstellungen → Benutzer & Rollen** oder per
 - Ausgestellte Rechnungen werden storniert, nicht gelöscht.
 - Steuerliche Angaben (Kleinunternehmergrenze, EÜR) sind vereinfacht. Bitte mit dem Steuerberater abstimmen.
 
-## E-Mail bei neuer Anfrage
-Bei jeder neuen Kundenanfrage geht eine E-Mail an alle Adressen aus `admin_emails` (Mohammed und Aiman). Versendet wird über Microsoft 365 aus einem Postfach von `sicher-tl.de`. „Antworten" geht direkt an den Kunden.
+## E-Mails (alle von info@sicher-tl.de)
+| Ereignis | Empfänger |
+|---|---|
+| Neue Anfrage | Admins (alle aus `admin_emails`) + Eingangsbestätigung an den Kunden |
+| Angebot auf „Gesendet" | Kunde (mit Link zum Annehmen) |
+| Angebot angenommen / abgelehnt | Admins, bei Annahme zusätzlich Auftragsbestätigung an den Kunden |
+| Rechnung auf „Offen" | Kunde (Betrag, Fälligkeit, Bankverbindung) |
+| Registrierung, Passwort vergessen | Kunde – deutsche Mails über den Supabase „Send Email Hook" statt Supabase-Standardmails |
 
-1. **Absender-Postfach** in Microsoft 365 anlegen, z. B. freigegebenes Postfach `info@sicher-tl.de` (kostenlos, keine Lizenz nötig).
-2. **App anlegen** (PowerShell als Admin von sicher-tl.de):
-   ```powershell
-   .\setup\STL-Mailversand-App.ps1 -Absender "info@sicher-tl.de"
-   ```
-   Gibt Tenant-ID, Client-ID, geheimen Schlüssel und Absender aus.
-3. **Edge Function anlegen:** Supabase → *Edge Functions* → *Deploy a new function* → *Via Editor* → Name `neue-anfrage-mail` → Inhalt von `supabase/functions/neue-anfrage-mail/index.ts` einfügen → *Deploy*. Danach in den Einstellungen der Funktion **„Verify JWT" ausschalten**.
-4. **SQL ausführen:** `supabase/benachrichtigung.sql` im SQL Editor ausführen. Am Ende wird `ANFRAGE_WEBHOOK_SECRET` angezeigt.
-5. **Secrets eintragen:** Supabase → *Edge Functions* → *Secrets*: `ANFRAGE_WEBHOOK_SECRET`, `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `MAIL_FROM`.
-6. **Testen:** als Kunde eine Anfrage stellen. Bleibt die Mail aus: *Edge Functions → neue-anfrage-mail → Logs* ansehen oder im SQL Editor `select status_code, content from net._http_response order by id desc limit 5;`.
+Einrichtung:
+1. **Postfach** `info@sicher-tl.de` (freigegebenes Postfach) – vorhanden.
+2. **App** mit `setup/STL-Mailversand-App.ps1 -Absender "info@sicher-tl.de"` – der geheime Schlüssel landet in der Zwischenablage.
+3. **Edge Function:** Supabase → *Edge Functions* → *Deploy a new function* → *Via Editor* → Name `stl-mail` → Inhalt von `supabase/functions/stl-mail/index.ts` → *Deploy*. In den Einstellungen der Funktion **„Verify JWT" ausschalten**.
+4. **SQL:** `supabase/benachrichtigung.sql` ausführen → zeigt `STL_MAIL_SECRET`.
+5. **Auth-Hook:** *Authentication* → *Hooks* (bzw. *Auth Hooks*) → **Send Email hook** → Typ *HTTPS* → URL `https://qgufryptrecdlekwbslg.supabase.co/functions/v1/stl-mail` → *Generate secret* → kopieren → *Create*.
+6. **Secrets** (*Edge Functions* → *Secrets*): `STL_MAIL_SECRET`, `SEND_EMAIL_HOOK_SECRET` (aus Schritt 5, mit `v1,whsec_`), `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `MAIL_FROM`.
+7. **Testen:** neues Kundenkonto registrieren (Bestätigungs-Mail von info@), Anfrage stellen. Fehlersuche: *Edge Functions → stl-mail → Logs* oder `select status_code, content from net._http_response order by id desc limit 10;`

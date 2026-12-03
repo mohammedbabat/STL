@@ -1,52 +1,94 @@
 -- =====================================================================
--- STL – E-Mail an die Admins bei jeder neuen Kundenanfrage
+-- STL – automatische E-Mails (über Edge Function "stl-mail")
 -- Supabase → SQL Editor → komplett einfügen → Run (wiederholbar)
--- Voraussetzung: Edge Function "neue-anfrage-mail" ist angelegt.
+--
+--   neue Anfrage                → Admins + Eingangsbestätigung an Kunden
+--   Angebot auf "Gesendet"      → Kunde
+--   Angebot angenommen/abgelehnt→ Admins (+ Auftragsbestätigung an Kunden)
+--   Rechnung auf "Offen"        → Kunde
 -- =====================================================================
 
--- 1. Erweiterung für HTTP-Aufrufe aus der Datenbank
 create extension if not exists pg_net with schema extensions;
 
--- 2. Gemeinsames Geheimnis im Vault (wird nur beim ersten Lauf erzeugt)
+-- Alte Version (neue-anfrage-mail) entfernen, falls vorhanden
+drop trigger if exists anfrage_benachrichtigen on public.anfragen;
+drop function if exists public.anfrage_benachrichtigen();
+
+-- Gemeinsames Geheimnis im Vault (nur beim ersten Lauf erzeugt)
 do $$
 begin
-  if not exists (select 1 from vault.secrets where name = 'anfrage_webhook_secret') then
-    perform vault.create_secret(encode(extensions.gen_random_bytes(24), 'hex'), 'anfrage_webhook_secret',
-                                'Geheimnis für die Edge Function neue-anfrage-mail');
+  if not exists (select 1 from vault.secrets where name = 'stl_mail_secret') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(24), 'hex'), 'stl_mail_secret',
+                                'Geheimnis für die Edge Function stl-mail');
   end if;
 end $$;
 
--- 3. Trigger-Funktion: ruft die Edge Function auf (Fehler blockieren die Anfrage nie)
-create or replace function public.anfrage_benachrichtigen()
-returns trigger language plpgsql security definer set search_path = public, extensions as $$
+-- Aufruf der Edge Function (Fehler blockieren nie das Speichern)
+create or replace function public.stl_mail(p_event text, p_record jsonb)
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_secret text;
 begin
-  select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'anfrage_webhook_secret' limit 1;
-  if v_secret is null then
-    return new;
-  end if;
+  select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'stl_mail_secret' limit 1;
+  if v_secret is null then return; end if;
   perform net.http_post(
-    url     := 'https://qgufryptrecdlekwbslg.supabase.co/functions/v1/neue-anfrage-mail',
-    body    := jsonb_build_object('record', to_jsonb(new)),
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-webhook-secret', v_secret)
+    url     := 'https://qgufryptrecdlekwbslg.supabase.co/functions/v1/stl-mail',
+    body    := jsonb_build_object('event', p_event, 'record', p_record),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-stl-secret', v_secret)
   );
-  return new;
 exception when others then
-  raise warning 'Anfrage-Benachrichtigung fehlgeschlagen: %', sqlerrm;
+  raise warning 'STL-Mail (%) fehlgeschlagen: %', p_event, sqlerrm;
+end;
+$$;
+revoke all on function public.stl_mail(text, jsonb) from public, anon, authenticated;
+
+-- Anfragen
+create or replace function public.trg_mail_anfrage()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  perform public.stl_mail('anfrage_neu', to_jsonb(new));
   return new;
 end;
 $$;
+drop trigger if exists mail_anfrage on public.anfragen;
+create trigger mail_anfrage after insert on public.anfragen
+  for each row execute function public.trg_mail_anfrage();
 
-revoke all on function public.anfrage_benachrichtigen() from public, anon, authenticated;
+-- Angebote
+create or replace function public.trg_mail_angebot()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' or new.status is distinct from old.status then
+    if new.status = 'Gesendet'   then perform public.stl_mail('angebot_gesendet',   to_jsonb(new)); end if;
+    if new.status = 'Angenommen' then perform public.stl_mail('angebot_angenommen', to_jsonb(new)); end if;
+    if new.status = 'Abgelehnt'  then perform public.stl_mail('angebot_abgelehnt',  to_jsonb(new)); end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists mail_angebot on public.angebote;
+create trigger mail_angebot after insert or update of status on public.angebote
+  for each row execute function public.trg_mail_angebot();
 
-drop trigger if exists anfrage_benachrichtigen on public.anfragen;
-create trigger anfrage_benachrichtigen
-  after insert on public.anfragen
-  for each row execute function public.anfrage_benachrichtigen();
+-- Rechnungen
+create or replace function public.trg_mail_rechnung()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'Offen' and (tg_op = 'INSERT' or old.status is distinct from 'Offen') then
+    perform public.stl_mail('rechnung_offen', to_jsonb(new));
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists mail_rechnung on public.rechnungen;
+create trigger mail_rechnung after insert or update of status on public.rechnungen
+  for each row execute function public.trg_mail_rechnung();
 
--- 4. Geheimnis anzeigen → als Secret ANFRAGE_WEBHOOK_SECRET in der Edge Function eintragen
-select decrypted_secret as "ANFRAGE_WEBHOOK_SECRET (kopieren)"
-  from vault.decrypted_secrets where name = 'anfrage_webhook_secret';
+revoke all on function public.trg_mail_anfrage(), public.trg_mail_angebot(), public.trg_mail_rechnung()
+  from public, anon, authenticated;
 
--- Test ohne Kunden (nach Einrichtung): letzte Antworten der Edge Function ansehen
--- select id, status_code, content from net._http_response order by id desc limit 5;
+-- Geheimnis anzeigen → als Secret STL_MAIL_SECRET in der Edge Function eintragen
+select decrypted_secret as "STL_MAIL_SECRET (kopieren)"
+  from vault.decrypted_secrets where name = 'stl_mail_secret';
+
+-- Fehlersuche: letzte Antworten der Edge Function
+-- select id, status_code, content from net._http_response order by id desc limit 10;

@@ -1269,7 +1269,7 @@ async function saveDoc(andPrint){
     if (ed.extra.auftrag_id) await saveItem('auftraege',ed.extra.auftrag_id,{status:'Abgerechnet'});
     if (ed.extra.angebot_id){ const an=DB.angebote.find(x => same(x.id,ed.extra.angebot_id)); if (an && an.status!=='Angenommen') await saveItem('angebote',an.id,{status:'Angenommen'}); }
   }
-  closeModal(); rerender(); toast(!isR && obj.status==='Gesendet' ? 'Angebot gespeichert – der Kunde sieht es jetzt in seinem Kundenbereich.' : 'Gespeichert.');
+  closeModal(); rerender(); toast(!isR && obj.status==='Gesendet' ? 'Angebot gespeichert – der Kunde sieht es im Kundenbereich und bekommt eine E-Mail.' : 'Gespeichert.');
   if (andPrint) printDoc(t,saved.id);
 }
 
