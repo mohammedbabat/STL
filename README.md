@@ -59,3 +59,17 @@ Weitere Admins: unter **Admin → Einstellungen → Benutzer & Rollen** oder per
 - Impressum und Datenschutzerklärung sind Vorlagen. Bitte vor dem Livegang prüfen lassen.
 - Ausgestellte Rechnungen werden storniert, nicht gelöscht.
 - Steuerliche Angaben (Kleinunternehmergrenze, EÜR) sind vereinfacht. Bitte mit dem Steuerberater abstimmen.
+
+## E-Mail bei neuer Anfrage
+Bei jeder neuen Kundenanfrage geht eine E-Mail an alle Adressen aus `admin_emails` (Mohammed und Aiman). Versendet wird über Microsoft 365 aus einem Postfach von `sicher-tl.de`. „Antworten" geht direkt an den Kunden.
+
+1. **Absender-Postfach** in Microsoft 365 anlegen, z. B. freigegebenes Postfach `info@sicher-tl.de` (kostenlos, keine Lizenz nötig).
+2. **App anlegen** (PowerShell als Admin von sicher-tl.de):
+   ```powershell
+   .\setup\STL-Mailversand-App.ps1 -Absender "info@sicher-tl.de"
+   ```
+   Gibt Tenant-ID, Client-ID, geheimen Schlüssel und Absender aus.
+3. **Edge Function anlegen:** Supabase → *Edge Functions* → *Deploy a new function* → *Via Editor* → Name `neue-anfrage-mail` → Inhalt von `supabase/functions/neue-anfrage-mail/index.ts` einfügen → *Deploy*. Danach in den Einstellungen der Funktion **„Verify JWT" ausschalten**.
+4. **SQL ausführen:** `supabase/benachrichtigung.sql` im SQL Editor ausführen. Am Ende wird `ANFRAGE_WEBHOOK_SECRET` angezeigt.
+5. **Secrets eintragen:** Supabase → *Edge Functions* → *Secrets*: `ANFRAGE_WEBHOOK_SECRET`, `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `MAIL_FROM`.
+6. **Testen:** als Kunde eine Anfrage stellen. Bleibt die Mail aus: *Edge Functions → neue-anfrage-mail → Logs* ansehen oder im SQL Editor `select status_code, content from net._http_response order by id desc limit 5;`.
