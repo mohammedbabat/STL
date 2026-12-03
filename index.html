@@ -5,8 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1b5e34">
 <link rel="icon" id="favicon" href="data:,">
-<title>STL – Sicher Transporter Logistik</title>
-<meta name="description" content="Transporte, Möbeltransporte und kleine Umzüge mit 3,5-t-Transporter und Hebebühne. Anfrage online stellen, Angebot online annehmen.">
+<title>STL – Sicher Transporter Logistik | Transporte & Umzüge in Troisdorf, Köln, Bonn</title>
+<meta name="description" content="Möbeltransport, Kleintransporte und Umzüge in Troisdorf, Köln, Bonn und Umgebung – mit 3,5-t-Transporter und Hebebühne. Festpreis-Angebot online anfragen.">
+<link rel="canonical" href="https://www.sicher-tl.de/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.sicher-tl.de/">
+<meta property="og:title" content="STL – Sicher Transporter Logistik">
+<meta property="og:description" content="Möbeltransport, Kleintransporte und Umzüge in Troisdorf, Köln, Bonn und Umgebung. Festpreis-Angebot online anfragen.">
+<meta property="og:locale" content="de_DE">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MovingCompany",
+  "name": "STL – Sicher Transporter Logistik",
+  "url": "https://www.sicher-tl.de/",
+  "email": "info@sicher-tl.de",
+  "founder": "Aiman Masoud",
+  "description": "Möbeltransport, Kleintransporte und Umzüge mit 3,5-t-Transporter und Hebebühne.",
+  "address": { "@type": "PostalAddress", "addressLocality": "Troisdorf", "addressRegion": "NRW", "addressCountry": "DE" },
+  "areaServed": [
+    { "@type": "City", "name": "Troisdorf" }, { "@type": "City", "name": "Köln" },
+    { "@type": "City", "name": "Bonn" }, { "@type": "City", "name": "Siegburg" },
+    { "@type": "City", "name": "Sankt Augustin" }, { "@type": "City", "name": "Niederkassel" }
+  ],
+  "knowsAbout": ["Möbeltransport", "Umzug", "Kleintransporte", "Transporter mit Hebebühne"]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700;800&display=swap" rel="stylesheet">
@@ -678,7 +703,7 @@ function route(){
   } else {
     $('#adminshell').classList.add('hidden'); $('#site').classList.remove('hidden');
     renderSiteChrome(); $('#site-main').innerHTML=r.f();
-    document.title=FIRMA.Firmenname+' – '+(FIRMA.Untertitel||'Sicher Transporter Logistik');
+    document.title=FIRMA.Firmenname+' – '+(FIRMA.Untertitel||'Sicher Transporter Logistik')+' | Transporte & Umzüge in Troisdorf, Köln, Bonn';
   }
   if (typeof r.after==='function') r.after();
   AFTERS.forEach(fn => fn()); AFTERS.length=0;
