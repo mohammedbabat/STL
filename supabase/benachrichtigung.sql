@@ -6,6 +6,8 @@
 --   Angebot auf "Gesendet"      → Kunde
 --   Angebot angenommen/abgelehnt→ Admins (+ Auftragsbestätigung an Kunden)
 --   Rechnung auf "Offen"        → Kunde
+--   Storniert (Anfrage/Auftrag/Rechnung) → Kunde storniert: Admins + Kunde
+--                                          Admin storniert: Kunde
 -- =====================================================================
 
 create extension if not exists pg_net with schema extensions;
@@ -83,12 +85,46 @@ drop trigger if exists mail_rechnung on public.rechnungen;
 create trigger mail_rechnung after insert or update of status on public.rechnungen
   for each row execute function public.trg_mail_rechnung();
 
-revoke all on function public.trg_mail_anfrage(), public.trg_mail_angebot(), public.trg_mail_rechnung()
-  from public, anon, authenticated;
+-- Stornierungen
+--   Anfrage storniert durch Kunden → Admins + Bestätigung an Kunden
+--   Anfrage/Auftrag/Rechnung storniert durch Admin → Kunde
+create or replace function public.trg_mail_storno()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v_durch text := case when public.is_admin() then 'admin' else 'kunde' end;
+begin
+  if new.status = 'Storniert' and old.status is distinct from 'Storniert' then
+    perform public.stl_mail(tg_argv[0], to_jsonb(new) || jsonb_build_object('storniert_durch', v_durch));
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists mail_storno_anfrage on public.anfragen;
+create trigger mail_storno_anfrage after update of status on public.anfragen
+  for each row execute function public.trg_mail_storno('anfrage_storniert');
+drop trigger if exists mail_storno_auftrag on public.auftraege;
+create trigger mail_storno_auftrag after update of status on public.auftraege
+  for each row execute function public.trg_mail_storno('auftrag_storniert');
+drop trigger if exists mail_storno_rechnung on public.rechnungen;
+create trigger mail_storno_rechnung after update of status on public.rechnungen
+  for each row execute function public.trg_mail_storno('rechnung_storniert');
 
--- Geheimnis anzeigen → als Secret STL_MAIL_SECRET in der Edge Function eintragen
-select decrypted_secret as "STL_MAIL_SECRET (kopieren)"
-  from vault.decrypted_secrets where name = 'stl_mail_secret';
+revoke all on function public.trg_mail_anfrage(), public.trg_mail_angebot(), public.trg_mail_rechnung(),
+  public.trg_mail_storno() from public, anon, authenticated;
+
+-- Edge Function liest mit service_role
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+
+-- Die Edge Function liest das Geheimnis selbst (nur mit service_role möglich)
+create or replace function public.stl_mail_secret()
+returns text language sql security definer set search_path = public as $$
+  select decrypted_secret from vault.decrypted_secrets where name = 'stl_mail_secret' limit 1;
+$$;
+revoke all on function public.stl_mail_secret() from public, anon, authenticated;
+grant execute on function public.stl_mail_secret() to service_role;
+
+select 'Mail-Trigger eingerichtet' as status;
 
 -- Fehlersuche: letzte Antworten der Edge Function
 -- select id, status_code, content from net._http_response order by id desc limit 10;

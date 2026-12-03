@@ -8,11 +8,14 @@
 //     angebot_angenommen  → Admins: Info           + Kunde: Auftragsbestätigung
 //     angebot_abgelehnt   → Admins: Info
 //     rechnung_offen      → Kunde: neue Rechnung
+//     anfrage_storniert   → Kunde storniert: Admins + Bestätigung an Kunden; Admin storniert: Kunde
+//     auftrag_storniert   → Kunde (+ Admins, falls vom Kunden)
+//     rechnung_storniert  → Kunde
 //  B) Supabase Auth "Send Email Hook" (Header webhook-signature):
 //     Registrierung bestätigen, Passwort zurücksetzen, Magic Link, Einladung, E-Mail-Änderung
 //
 // Secrets (Supabase → Edge Functions → Secrets):
-//   STL_MAIL_SECRET          – Wert aus benachrichtigung.sql
+//   (STL_MAIL_SECRET optional – sonst liest die Funktion es selbst aus dem Vault)
 //   SEND_EMAIL_HOOK_SECRET   – Wert aus Authentication → Hooks (beginnt mit v1,whsec_)
 //   GRAPH_TENANT_ID, GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET, MAIL_FROM (info@sicher-tl.de)
 //   SITE_URL (optional, Standard https://www.sicher-tl.de/)
@@ -83,8 +86,11 @@ async function firma(): Promise<Rec> {
   return { Firmenname: "STL", Untertitel: "Sicher Transporter Logistik", ...(data?.wert ?? {}) };
 }
 async function admins(): Promise<string[]> {
-  const { data } = await sb.from("admin_emails").select("email");
-  return (data ?? []).map((r: Rec) => r.email);
+  const { data, error } = await sb.from("admin_emails").select("email");
+  if (error) throw new Error("admin_emails: " + error.message);
+  const liste = (data ?? []).map((r: Rec) => r.email).filter(Boolean);
+  if (!liste.length) throw new Error("Keine Admin-Adressen gefunden");
+  return liste;
 }
 async function kunde(id: unknown): Promise<Rec | null> {
   if (!id) return null;
@@ -191,6 +197,50 @@ ${zeile("Kunde", `<b>${esc(k.name)}</b>`)}${zeile("Telefon", k.telefon ? `<a hre
         { text: "Rechnung ansehen", url: SITE + "#konto-rechnungen" }));
     return;
   }
+  if (event === "anfrage_storniert") {
+    const datum = r.wunschdatum ? ` vom ${dDE(r.wunschdatum)}` : "";
+    if (r.storniert_durch === "kunde") {
+      await sende(await admins(), `Anfrage STORNIERT: ${r.art}${datum} – ${k?.name ?? "Kunde"}`,
+        rahmen(F, `Der Kunde hat seine Anfrage storniert`, kontaktKunde + anfrageTabelle(r),
+          { text: "Im Admin-Bereich öffnen", url: SITE + "#admin-anfragen" }),
+        k?.email ? { email: k.email, name: k.name } : undefined);
+      await sende(kundeMail, `Ihre Anfrage wurde storniert`,
+        rahmen(F, "Ihre Anfrage wurde storniert", anrede(k) +
+          `<p>hiermit bestätigen wir die Stornierung Ihrer Anfrage. Es entstehen Ihnen keine Kosten.</p>` +
+          anfrageTabelle(r) + `<p>Sie können jederzeit eine neue Anfrage stellen.</p>` + gruss(F),
+          { text: "Neue Anfrage stellen", url: SITE + "#anfrage" }));
+    } else {
+      await sende(kundeMail, `Ihre Anfrage bei ${F.Firmenname || "STL"} wurde storniert`,
+        rahmen(F, "Ihre Anfrage wurde storniert", anrede(k) +
+          `<p>leider müssen wir Ihnen mitteilen, dass wir Ihre Anfrage storniert haben. Bei Fragen melden Sie sich gerne bei uns – antworten Sie einfach auf diese E-Mail.</p>` +
+          anfrageTabelle(r) + gruss(F), { text: "Zum Kundenbereich", url: SITE + "#konto" }));
+    }
+    return;
+  }
+
+  if (event === "auftrag_storniert") {
+    const tabelle = `<table style="border-collapse:collapse;width:100%">
+${zeile("Auftrag", esc(r.titel))}${zeile("Termin", esc(dDE(r.datum)))}
+${r.von ? zeile("Abholung", esc(r.von)) : ""}${r.nach ? zeile("Lieferung", esc(r.nach)) : ""}</table>`;
+    if (r.storniert_durch === "kunde") {
+      await sende(await admins(), `Auftrag STORNIERT: ${r.titel} (${dDE(r.datum)})`,
+        rahmen(F, "Auftrag storniert", kontaktKunde + tabelle, { text: "Im Admin-Bereich öffnen", url: SITE + "#admin-auftraege" }));
+    }
+    await sende(kundeMail, `Ihr Auftrag am ${dDE(r.datum)} wurde storniert`,
+      rahmen(F, "Ihr Auftrag wurde storniert", anrede(k) +
+        `<p>hiermit teilen wir Ihnen mit, dass der folgende Auftrag storniert wurde. Bei Fragen antworten Sie einfach auf diese E-Mail.</p>` +
+        tabelle + gruss(F), { text: "Zum Kundenbereich", url: SITE + "#konto" }));
+    return;
+  }
+
+  if (event === "rechnung_storniert") {
+    await sende(kundeMail, `Stornierung Ihrer Rechnung ${r.nummer}`,
+      rahmen(F, `Rechnung ${esc(r.nummer)} storniert`, anrede(k) +
+        `<p>die Rechnung <b>${esc(r.nummer)}</b> über <b>${eur(r.brutto)}</b> wurde storniert und ist damit ungültig. Bitte überweisen Sie diesen Betrag nicht. Falls Sie bereits bezahlt haben, melden Sie sich bitte bei uns.</p>` +
+        gruss(F), { text: "Zum Kundenbereich", url: SITE + "#konto-rechnungen" }));
+    return;
+  }
+
   throw new Error("Unbekanntes Ereignis: " + event);
 }
 
@@ -233,6 +283,15 @@ async function authMail(payload: Rec) {
   await sende([user.email], c.betreff, rahmen(F, c.titel, hallo + `<p>${c.text}</p>` + hinweis + `${esc(url)}</span></p>` + gruss(F), { text: c.button, url }));
 }
 
+let secretCache = STL_SECRET;
+async function stlSecret(): Promise<string> {
+  if (secretCache) return secretCache;
+  const { data, error } = await sb.rpc("stl_mail_secret");
+  if (error) throw new Error("Vault: " + error.message);
+  secretCache = data ?? "";
+  return secretCache;
+}
+
 // ---------------------------------------------------------------- Server
 Deno.serve(async (req) => {
   if (req.method !== "POST") return antwort("Method not allowed", 405);
@@ -249,7 +308,8 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({}), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     // A) Datenbank-Ereignis
-    if (!STL_SECRET || req.headers.get("x-stl-secret") !== STL_SECRET) return antwort("Unauthorized", 401);
+    const geheim = await stlSecret();
+    if (!geheim || req.headers.get("x-stl-secret") !== geheim) return antwort("Unauthorized", 401);
     const { event, record } = JSON.parse(text);
     if (!event || !record) return antwort("Ungültige Daten", 400);
     await ereignis(event, record);
