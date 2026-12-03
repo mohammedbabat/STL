@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1b5e34">
+<link rel="icon" id="favicon" href="data:,">
 <title>STL – Transporte & Umzüge</title>
 <meta name="description" content="Transporte, Möbeltransporte und kleine Umzüge mit 3,5-t-Transporter und Hebebühne. Anfrage online stellen, Angebot online annehmen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -306,7 +307,7 @@ const COLS = {
 const ENT_LABEL = {kunden:'Kunde',anfragen:'Anfrage',auftraege:'Auftrag',angebote:'Angebot',rechnungen:'Rechnung',ausgaben:'Ausgabe'};
 
 const DEFAULT_FIRMA = {
-  Firmenname:'STL', Untertitel:'Transporte & Umzüge', Inhaber:'', Strasse:'', PLZ:'', Ort:'', Telefon:'', Email:'', Webseite:'',
+  Firmenname:'STL', Untertitel:'Sicher Transporter Logistik', Logo:'', Inhaber:'', Strasse:'', PLZ:'', Ort:'', Telefon:'', Email:'', Webseite:'',
   Steuernummer:'', UstId:'', Bank:'', IBAN:'', BIC:'',
   Einsatzgebiet:'ca. 150 km', Kleinunternehmer:true, UstSatz:19, Umsatzgrenze:25000, Zahlungsziel:14, AngebotGueltig:14,
   PraefixRechnung:'RE', PraefixAngebot:'AN',
@@ -316,6 +317,24 @@ const DEFAULT_FIRMA = {
 };
 
 const LOGO_SVG = `<svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="5" width="23" height="17" rx="2" fill="#fff"/><path d="M24 10h8l6 6v6H24z" fill="#2e8b57"/><path d="M27 12h4.5l3.5 4h-8z" fill="#1b5e34"/><circle cx="9" cy="24" r="4" fill="#1b5e34" stroke="#fff" stroke-width="2"/><circle cx="31" cy="24" r="4" fill="#1b5e34" stroke="#fff" stroke-width="2"/></svg>`;
+
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1b5e34"/><rect x="9" y="19" width="28" height="20" rx="3" fill="#fff"/><path d="M37 24h9q3 0 5 2l5 7v6H37z" fill="#fff"/><circle cx="19" cy="43" r="5.5" fill="#3aa35c" stroke="#1b5e34" stroke-width="2.5"/><circle cx="47" cy="43" r="5.5" fill="#3aa35c" stroke="#1b5e34" stroke-width="2.5"/></svg>`;
+function setFavicon(){ const l=document.getElementById('favicon'); if (l) l.href = FIRMA.Logo || ('data:image/svg+xml,'+encodeURIComponent(FAVICON_SVG)); }
+function brandHTML(sub){
+  if (FIRMA.Logo) return `<img src="${esc(FIRMA.Logo)}" alt="${esc(FIRMA.Firmenname)}" style="height:44px;max-width:190px;object-fit:contain;background:#fff;border-radius:7px;padding:3px 8px">`;
+  return `${LOGO_SVG}<span>${esc(FIRMA.Firmenname)}<small>${esc(sub)}</small></span>`;
+}
+async function logoAusDatei(file){
+  if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) throw new Error('Bitte PNG, JPG, WEBP oder SVG verwenden.');
+  if (file.type==='image/svg+xml'){ if (file.size>200000) throw new Error('SVG-Datei ist zu groß (max. 200 KB).'); return await blobToDataURL(file); }
+  const url=URL.createObjectURL(file);
+  try {
+    const img=await new Promise((res,rej) => { const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('Bild konnte nicht gelesen werden.')); i.src=url; });
+    const s=Math.min(1,600/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/png');
+  } finally { URL.revokeObjectURL(url); }
+}
 
 /* ---------- Hilfsfunktionen ---------- */
 const $ = s => document.querySelector(s);
@@ -665,7 +684,7 @@ function rerender(){ const y=window.scrollY; route(); window.scrollTo(0,y); }
    Öffentliche Seite
    ===================================================================== */
 function renderSiteChrome(){
-  $('.site-head .logo').innerHTML=`${LOGO_SVG}<span>${esc(FIRMA.Firmenname)}<small>${esc(FIRMA.Untertitel||'')}</small></span>`;
+  $('.site-head .logo').innerHTML=brandHTML(FIRMA.Untertitel||''); setFavicon();
   const pub=`<a class="hide-sm" href="#start" onclick="scrollToSec('leistungen');return false">Leistungen</a><a class="hide-sm" href="#start" onclick="scrollToSec('ablauf');return false">Ablauf</a><a class="hide-sm" href="#start" onclick="scrollToSec('kontakt');return false">Kontakt</a>`;
   let right;
   if (!USER) right=`<a href="#login">Anmelden</a><a class="btn acc sm" href="#registrieren" style="color:#fff;padding:7px 14px">Registrieren</a>`;
@@ -983,7 +1002,7 @@ ROUTES.profil.after = () => {
    Admin-Bereich
    ===================================================================== */
 function renderAdminNav(){
-  $('#admin-logo').innerHTML=`${LOGO_SVG}<span>${esc(FIRMA.Firmenname)}<small>Verwaltung</small></span>`;
+  $('#admin-logo').innerHTML=brandHTML('Verwaltung'); setFavicon();
   const neu=DB.anfragen.filter(a => a.status==='Neu').length, angen=DB.angebote.filter(a => a.status==='Angenommen' && !DB.auftraege.some(x => same(x.anfrage_id,a.anfrage_id)&&a.anfrage_id) && !DB.rechnungen.some(r => same(r.angebot_id,a.id))).length;
   const items=[['admin','Dashboard',0],['admin-anfragen','Anfragen',neu],['admin-auftraege','Aufträge',0],['admin-kunden','Kunden',0],['admin-angebote','Angebote',angen],['admin-rechnungen','Rechnungen',0],['admin-ausgaben','Ausgaben',0],['admin-einstellungen','Einstellungen',0]];
   $('#admin-nav').innerHTML=items.map(([r,l,c]) => `<a href="#${r}" class="${r===currentRoute?'on':''}"><span>${l}</span>${c?`<span class="cnt">${c}</span>`:''}</a>`).join('');
@@ -1326,7 +1345,13 @@ function adminEinstellungen(){
   const F=FIRMA, fld=(k,l,t='text') => `<label class="f">${esc(l)}<input id="a_${k}" type="${t}" value="${esc(F[k]??'')}"></label>`, ta=(k,l) => `<label class="f full">${esc(l)}<textarea id="a_${k}">${esc(F[k]??'')}</textarea></label>`;
   const years=[...new Set([new Date().getFullYear(),...DB.rechnungen.map(r => yearOf(r.datum)),...DB.ausgaben.map(a => yearOf(a.datum))].filter(Boolean))].sort((a,b) => b-a);
   const konten=DB.kunden.filter(k => k.user_id).map(k => ({k,p:DB.profiles.find(p => p.id===k.user_id)})).filter(x => x.p);
-  return `<div class="card"><h3>Firmendaten</h3><p class="hint" style="margin-top:-6px">Erscheinen auf der Webseite, im Impressum sowie auf Angeboten und Rechnungen (Pflichtangaben § 14 UStG).</p>
+  return `<div class="card"><h3>Logo</h3><p class="hint" style="margin-top:-6px">Erscheint im Browser-Tab, in der Kopfzeile und auf Angeboten und Rechnungen. PNG mit transparentem Hintergrund oder SVG, am besten quer. Bitte nur ein Logo verwenden, an dem ihr die Rechte habt.</p>
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <div style="width:240px;height:90px;border:1px dashed #c9d1dc;border-radius:10px;display:grid;place-items:center;background:#fff">${F.Logo?`<img src="${esc(F.Logo)}" alt="Logo" style="max-width:220px;max-height:76px;object-fit:contain">`:'<span class="hint">Kein Logo – Standard-Symbol</span>'}</div>
+      <label class="btn pri">Logo hochladen …<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none" onchange="logoHochladen(this)"></label>
+      ${F.Logo?'<button class="btn danger" onclick="logoEntfernen()">Logo entfernen</button>':''}
+    </div></div>
+  <div class="card"><h3>Firmendaten</h3><p class="hint" style="margin-top:-6px">Erscheinen auf der Webseite, im Impressum sowie auf Angeboten und Rechnungen (Pflichtangaben § 14 UStG).</p>
     <div class="form-grid">${fld('Firmenname','Firmenname *')}${fld('Untertitel','Untertitel (Webseite)')}${fld('Inhaber','Inhaber/in')}${fld('Strasse','Straße und Hausnummer')}${fld('PLZ','PLZ')}${fld('Ort','Ort')}
     ${fld('Telefon','Telefon','tel')}${fld('Email','E-Mail','email')}${fld('Webseite','Webseite')}${fld('Einsatzgebiet','Einsatzgebiet (z. B. ca. 150 km)')}${fld('Steuernummer','Steuernummer')}${fld('UstId','USt-IdNr. (falls vorhanden)')}${fld('Bank','Bank')}${fld('IBAN','IBAN')}${fld('BIC','BIC')}</div></div>
   <div class="card"><h3>Steuer, Nummern & Texte</h3><div class="form-grid">
@@ -1343,6 +1368,20 @@ BADGE.Admin='b-pri';
 async function setRolle(uid,rolle){
   if (!confirm(rolle==='admin'?'Diesem Benutzer Admin-Rechte geben? Er sieht dann alle Kunden, Rechnungen und Einnahmen.':'Admin-Rechte entfernen?')) return;
   const r=await saveItem('profiles',uid,{rolle}); if (r){ rerender(); toast('Rolle geändert.'); }
+}
+async function logoHochladen(input){
+  const f=input.files[0]; input.value=''; if (!f) return;
+  busy(true);
+  try { const logo=await logoAusDatei(f); const obj={...FIRMA,Logo:logo}; await backend.saveFirma(obj); FIRMA={...DEFAULT_FIRMA,...obj}; toast('Logo gespeichert.'); rerender(); }
+  catch(e){ toast('Logo: '+e.message,true); }
+  finally { busy(false); }
+}
+async function logoEntfernen(){
+  if (!confirm('Logo entfernen? Dann wird wieder das Standard-Symbol verwendet.')) return;
+  busy(true);
+  try { const obj={...FIRMA,Logo:''}; await backend.saveFirma(obj); FIRMA={...DEFAULT_FIRMA,...obj}; toast('Logo entfernt.'); rerender(); }
+  catch(e){ toast(e.message,true); }
+  finally { busy(false); }
 }
 async function saveAdmin(){
   const g=k => $('#a_'+k).value.trim(), obj={...FIRMA};
@@ -1366,7 +1405,7 @@ function docHTML(t,d){
   meta.push(['Kundennr.','K-'+(k.id||'')]);
   if (isR && d.faellig) meta.push(['Zahlbar bis',dDE(d.faellig)]);
   if (!isR && d.gueltig_bis) meta.push(['Gültig bis',dDE(d.gueltig_bis)]);
-  return `<div class="doc"><div class="doc-head"><div class="doc-name">${esc(F.Firmenname)}</div>${F.Inhaber?`<div>Inhaber: ${esc(F.Inhaber)}</div>`:''}<div>${esc(F.Strasse)}</div><div>${esc(ort)}</div>${F.Telefon?`<div>Tel. ${esc(F.Telefon)}</div>`:''}${F.Email?`<div>${esc(F.Email)}</div>`:''}</div>
+  return `<div class="doc"><div class="doc-head">${F.Logo?`<img src="${esc(F.Logo)}" alt="${esc(F.Firmenname)}" style="max-height:62px;max-width:220px;object-fit:contain;margin-bottom:4px">`:`<div class="doc-name">${esc(F.Firmenname)}</div>`}${F.Untertitel?`<div style="font-weight:700;color:#1b5e34">${esc(F.Untertitel)}</div>`:''}${F.Inhaber?`<div>Inhaber: ${esc(F.Inhaber)}</div>`:''}<div>${esc(F.Strasse)}</div><div>${esc(ort)}</div>${F.Telefon?`<div>Tel. ${esc(F.Telefon)}</div>`:''}${F.Email?`<div>${esc(F.Email)}</div>`:''}</div>
   <div class="doc-top"><div class="doc-addr"><div class="doc-sender">${esc(absender)}</div><div>${esc(k.name||'')}</div>${k.ansprechpartner?`<div>${esc(k.ansprechpartner)}</div>`:''}<div>${esc(k.strasse||'')}</div><div>${esc([k.plz,k.ort].filter(Boolean).join(' '))}</div></div>
   <table class="doc-meta"><tbody>${meta.map(m => `<tr><td>${esc(m[0])}</td><td><b>${esc(m[1])}</b></td></tr>`).join('')}</tbody></table></div>
   <h1>${isR?'Rechnung':'Angebot'} ${esc(d.nummer)}${d.status==='Storniert'?' – STORNIERT':''}</h1><p>${esc(isR?F.Rechnungseinleitung:F.Angebotstext)}</p>
