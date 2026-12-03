@@ -150,11 +150,16 @@ Write-Host ""
 Write-Host "======= In Supabase → Edge Functions → Secrets eintragen =======" -ForegroundColor Yellow
 Write-Host "GRAPH_TENANT_ID      $($ctx.TenantId)"
 Write-Host "GRAPH_CLIENT_ID      $($app.AppId)"
-Write-Host "GRAPH_CLIENT_SECRET  $($secret.SecretText)"
+Set-Clipboard -Value $secret.SecretText
+Write-Host "GRAPH_CLIENT_SECRET  ********  (in der Zwischenablage – direkt in Supabase einfügen)" -ForegroundColor Cyan
 Write-Host "MAIL_FROM            $Absender"
 Write-Host ""
 Write-Host "Den GRAPH_CLIENT_SECRET nur dort eintragen, nicht per Mail/Chat weitergeben." -ForegroundColor Red
-if (-not $policyOk) {
+if (-not $policyOk -and -not $exoOk) {
+    Write-Host ""
+    Write-Host "Hinweis: Exchange war nicht erreichbar, die Postfach-Beschränkung wurde nicht geprüft. Ist sie schon gesetzt, kannst du das ignorieren." -ForegroundColor DarkYellow
+}
+elseif (-not $policyOk) {
     Write-Host ""
     Write-Warning "Die App darf noch aus ALLEN Postfächern senden. Beschränkung später in einem neuen PowerShell-Fenster nachholen:"
     Write-Host "  Connect-ExchangeOnline -DisableWAM"
