@@ -1,6 +1,6 @@
 # STL – Webseite, Kundenbereich & Verwaltung
 
-Live: **https://mohammedbabat.github.io/STL/**
+Live: **https://www.sicher-tl.de/** (vorher https://mohammedbabat.github.io/STL/)
 
 | Bereich | Wer | Inhalt |
 |---|---|---|
@@ -20,8 +20,8 @@ Datenbank und Anmeldung laufen über **Supabase**. Jeder Kunde sieht durch Zeile
 
 ### 2. Anmeldung konfigurieren
 **Authentication → URL Configuration**
-- *Site URL*: `https://mohammedbabat.github.io/STL/`
-- *Redirect URLs*: `https://mohammedbabat.github.io/STL/**`
+- *Site URL*: `https://www.sicher-tl.de/`
+- *Redirect URLs*: `https://www.sicher-tl.de/**`, `https://sicher-tl.de/**`
 
 „Confirm email" eingeschaltet lassen. Für den Echtbetrieb unter **Authentication → SMTP** einen eigenen Mailserver eintragen. Der eingebaute Versand ist stark begrenzt und nur zum Testen gedacht. Die Mail-Texte lassen sich unter **Authentication → Emails** auf Deutsch anpassen.
 
