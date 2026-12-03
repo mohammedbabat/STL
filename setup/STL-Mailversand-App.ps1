@@ -74,7 +74,12 @@ if (-not $vorhanden) {
     Write-Host "Administratorzustimmung für Mail.Send erteilt." -ForegroundColor Green
 }
 
-# Geheimer Schlüssel
+# Alte Schlüssel dieser App entfernen (z. B. aus abgebrochenen Läufen), dann neuen erzeugen
+$appAktuell = Get-MgApplication -ApplicationId $app.Id
+foreach ($alt in @($appAktuell.PasswordCredentials | Where-Object { $_.DisplayName -like 'Supabase Edge Function*' })) {
+    Remove-MgApplicationPassword -ApplicationId $app.Id -KeyId $alt.KeyId
+    Write-Host "Alten Schlüssel vom $($alt.StartDateTime.ToString('dd.MM.yyyy')) entfernt." -ForegroundColor DarkGray
+}
 $secret = Add-MgApplicationPassword -ApplicationId $app.Id -PasswordCredential @{
     DisplayName = "Supabase Edge Function $(Get-Date -Format 'yyyy-MM-dd')"
     EndDateTime = (Get-Date).AddMonths(24)
@@ -84,7 +89,7 @@ Write-Host "Neuer geheimer Schlüssel erstellt (gültig bis $($secret.EndDateTim
 # ---------------------------------------------------------------------------
 # 2. Exchange: App darf NUR aus dem Absender-Postfach senden
 # ---------------------------------------------------------------------------
-Connect-ExchangeOnline -ShowBanner:$false
+Connect-ExchangeOnline -ShowBanner:$false -DisableWAM
 
 if (-not (Get-EXOMailbox -Identity $Absender -ErrorAction SilentlyContinue)) {
     throw "Postfach $Absender existiert nicht. Bitte zuerst anlegen (z. B. als freigegebenes Postfach)."
