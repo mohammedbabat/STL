@@ -539,6 +539,10 @@ class DemoBackend {
       if (x.gueltig_bis && x.gueltig_bis<todayISO()) throw new Error('Dieses Angebot ist abgelaufen');
       x.status=a.p_annehmen?'Angenommen':'Abgelehnt'; x.beantwortet_am=new Date().toISOString();
       const an=this.rows('anfragen').find(r => same(r.id,x.anfrage_id)); if (an) an.status=a.p_annehmen?'Bestätigt':'Abgelehnt';
+    } else if (name==='rechnung_erneut_senden'){
+      if (!this.isAdmin()) throw new Error('Keine Berechtigung');
+      const x=this.rows('rechnungen').find(r => same(r.id,a.p_id));
+      if (!x || x.status!=='Offen') throw new Error('Nur offene Rechnungen können gesendet werden');
     } else if (name==='anfrage_stornieren'){
       const x=this.rows('anfragen').find(r => same(r.id,a.p_id));
       if (!x || x.user_id!==this.uid || !['Neu','In Bearbeitung','Angebot gesendet'].includes(x.status)) throw new Error('Anfrage kann nicht mehr storniert werden');
@@ -1336,6 +1340,7 @@ function tblRechnungen(){
   return `<div class="table-wrap"><table><thead><tr><th>Nummer</th><th>Datum</th><th>Kunde</th><th>Fällig</th><th class="num">Betrag</th><th>Status</th><th></th></tr></thead><tbody>
   ${rows.map(r => `<tr><td>${esc(r.nummer)}</td><td>${dDE(r.datum)}</td><td>${esc(kundeName(r.kunde_id))}</td><td>${dDE(r.faellig)}</td><td class="num">${eur(r.brutto)}</td><td>${badge(rStatus(r))}${r.status==='Bezahlt'&&r.bezahlt_am?`<div class="hint">am ${dDE(r.bezahlt_am)}</div>`:''}</td>
     <td><div class="actions"><button class="btn sm" onclick="printDoc('rechnungen',${r.id})">PDF</button>${r.status==='Offen'?`<button class="btn sm" onclick="markPaid(${r.id})">Bezahlt</button>`:''}<button class="btn sm" onclick="openDoc('rechnungen',${r.id})">Bearbeiten</button>
+    ${r.status==='Offen'?`<button class="btn sm" onclick="rechnungSenden(${r.id})">Erneut senden</button>`:''}
     ${r.status==='Offen'||r.status==='Bezahlt'?`<button class="btn sm danger" onclick="stornieren(${r.id})">Stornieren</button>`:''}${r.status==='Entwurf'?`<button class="btn sm danger" onclick="deleteItem('rechnungen',${r.id})">Löschen</button>`:''}</div></td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="4">${aktiv.length} ausgestellt</td><td class="num">${eur(sum(aktiv,'brutto'))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
 }
@@ -1349,6 +1354,16 @@ async function markPaid(id){
   const inp=prompt(`Zahlungseingang für ${r.nummer} (${eur(r.brutto)}) am:`,dDE(todayISO())); if (inp===null) return;
   const iso=parseDE(inp); if (!iso) return toast('Bitte Datum im Format TT.MM.JJJJ eingeben.',true);
   if (await saveItem('rechnungen',id,{status:'Bezahlt',bezahlt_am:iso})){ rerender(); toast('Als bezahlt markiert.'); }
+}
+async function rechnungSenden(id){
+  const r=DB.rechnungen.find(x => same(x.id,id)); if (!r) return;
+  const k=kunde(r.kunde_id);
+  if (!k || !k.email) return toast('Für diesen Kunden ist keine E-Mail-Adresse hinterlegt.',true);
+  if (!confirm(`Rechnung ${r.nummer} (${eur(r.brutto)}) erneut per E-Mail an ${k.email} senden?`)) return;
+  busy(true);
+  try { await backend.rpc('rechnung_erneut_senden',{p_id:r.id}); toast(`Rechnung ${r.nummer} wurde erneut an ${k.email} gesendet.`); }
+  catch(e){ toast('Senden fehlgeschlagen: '+e.message,true); }
+  finally { busy(false); }
 }
 async function stornieren(id){
   const r=DB.rechnungen.find(x => same(x.id,id)); if (!r) return;

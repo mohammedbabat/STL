@@ -111,6 +111,21 @@ create trigger mail_storno_rechnung after update of status on public.rechnungen
 revoke all on function public.trg_mail_anfrage(), public.trg_mail_angebot(), public.trg_mail_rechnung(),
   public.trg_mail_storno() from public, anon, authenticated;
 
+-- Admin: offene Rechnung erneut per E-Mail an den Kunden senden
+create or replace function public.rechnung_erneut_senden(p_id bigint)
+returns void language plpgsql security definer set search_path = public as $$
+declare r public.rechnungen;
+begin
+  if not public.is_admin() then raise exception 'Keine Berechtigung'; end if;
+  select * into r from public.rechnungen where id = p_id;
+  if not found then raise exception 'Rechnung nicht gefunden'; end if;
+  if r.status <> 'Offen' then raise exception 'Nur offene Rechnungen können gesendet werden'; end if;
+  perform public.stl_mail('rechnung_offen', to_jsonb(r));
+end;
+$$;
+revoke all on function public.rechnung_erneut_senden(bigint) from public, anon;
+grant execute on function public.rechnung_erneut_senden(bigint) to authenticated;
+
 -- Edge Function liest mit service_role
 grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
