@@ -329,15 +329,33 @@ async function autoAngebot(F: Rec, a: Rec): Promise<{ angebot?: Rec; grund?: str
   if (!P.automatisch) return { grund: "automatische Angebote sind ausgeschaltet" };
   if (!a.umfang) return { grund: "kein Umfang angegeben" };
   if (!a.kunde_id) return { grund: "kein Kunde zugeordnet" };
-  const sitz = [F.Strasse, [F.PLZ, F.Ort].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "Troisdorf";
-  const pV = await geocode(a.von_adresse);
-  if (!pV) return { grund: `Abholadresse nicht gefunden („${a.von_adresse}“)` };
-  const pN = await geocode(a.nach_adresse);
-  if (!pN) return { grund: `Lieferadresse nicht gefunden („${a.nach_adresse}“)` };
-  const pS = await geocode(sitz);
-  const kmS = await strasseKm(pV, pN);
-  if (kmS == null) return { grund: "Fahrstrecke konnte nicht berechnet werden" };
-  const kmA = pS ? await strasseKm(pS, pV) : null;
+  // Entfernung: kommt aus dem Browser des Kunden (Adressdienste sperren Server-Anfragen);
+  // Plausibilitätsprüfung über die mitgeschickten Koordinaten.
+  const geo = (t: unknown): [number, number] | null => {
+    const m = String(t || "").split(",").map(Number);
+    return m.length === 2 && m.every((x) => isFinite(x)) ? [m[1], m[0]] : null; // gespeichert als "lat,lon"
+  };
+  let kmS: number | null = a.km_strecke != null ? Number(a.km_strecke) : null;
+  let kmA: number | null = a.km_anfahrt != null ? Number(a.km_anfahrt) : null;
+  const gV = geo(a.von_geo), gN = geo(a.nach_geo);
+  if (kmS != null && gV && gN) {
+    const luft = luftlinieKm(gV, gN);
+    if (kmS < luft * 0.95 || kmS > luft * 3 + 10) return { grund: `Entfernung unplausibel (${Math.round(kmS)} km bei ${Math.round(luft)} km Luftlinie)` };
+    const sitzGeo = geo(P.sitz_geo) || [7.1557, 50.8156]; // Troisdorf
+    const luftA = luftlinieKm(sitzGeo, gV);
+    if (kmA == null || kmA < luftA * 0.9) kmA = Math.round(luftA * 1.3 * 10) / 10;
+  } else {
+    // Ausweichlösung: selbst suchen (klappt nur, wenn die Dienste den Server nicht sperren)
+    const sitz = [F.Strasse, [F.PLZ, F.Ort].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "Troisdorf";
+    const pV = await geocode(a.von_adresse);
+    if (!pV) return { grund: `Abholadresse nicht gefunden („${a.von_adresse}“)` };
+    const pN = await geocode(a.nach_adresse);
+    if (!pN) return { grund: `Lieferadresse nicht gefunden („${a.nach_adresse}“)` };
+    const pS = await geocode(sitz);
+    kmS = await strasseKm(pV, pN);
+    if (kmS == null) return { grund: "Fahrstrecke konnte nicht berechnet werden" };
+    kmA = pS ? await strasseKm(pS, pV) : null;
+  }
 
   const { data: alt } = await sb.from("angebote").select("status").eq("kunde_id", a.kunde_id);
   const neukunde = !(alt ?? []).length;

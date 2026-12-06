@@ -5,6 +5,10 @@
 alter table public.anfragen add column if not exists umfang   text default '';
 alter table public.anfragen add column if not exists helfer   integer not null default 0;
 alter table public.anfragen add column if not exists fahrzeug text default 'sprinter';
+alter table public.anfragen add column if not exists km_strecke numeric(8,1);
+alter table public.anfragen add column if not exists km_anfahrt numeric(8,1);
+alter table public.anfragen add column if not exists von_geo    text default '';
+alter table public.anfragen add column if not exists nach_geo   text default '';
 
 alter table public.anfragen drop constraint if exists anfragen_helfer_check;
 alter table public.anfragen add constraint anfragen_helfer_check check (helfer between 0 and 10);

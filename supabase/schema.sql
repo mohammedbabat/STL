@@ -49,6 +49,10 @@ create table if not exists public.anfragen (
   umfang        text default '',
   helfer        integer not null default 0 check (helfer between 0 and 10),
   fahrzeug      text default 'sprinter',
+  km_strecke    numeric(8,1),
+  km_anfahrt    numeric(8,1),
+  von_geo       text default '',
+  nach_geo      text default '',
   status        text not null default 'Neu'
                 check (status in ('Neu','In Bearbeitung','Angebot gesendet','Bestätigt','Erledigt','Abgelehnt','Storniert')),
   admin_notiz   text default '',

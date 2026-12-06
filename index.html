@@ -341,7 +341,7 @@ const ETAGEN = ['','Erdgeschoss','Keller','1. OG','2. OG','3. OG','4. OG','5. OG
 
 const COLS = {
   kunden:    {name:'t',ansprechpartner:'t',strasse:'t',plz:'t',ort:'t',telefon:'t',email:'t',notizen:'t'},
-  anfragen:  {art:'t',wunschdatum:'d',flexibel:'b',von_adresse:'t',von_etage:'t',von_aufzug:'b',nach_adresse:'t',nach_etage:'t',nach_aufzug:'b',beschreibung:'t',fotos:'j',status:'t',admin_notiz:'t',kunde_id:'n',umfang:'t',helfer:'n',fahrzeug:'t'},
+  anfragen:  {art:'t',wunschdatum:'d',flexibel:'b',von_adresse:'t',von_etage:'t',von_aufzug:'b',nach_adresse:'t',nach_etage:'t',nach_aufzug:'b',beschreibung:'t',fotos:'j',status:'t',admin_notiz:'t',kunde_id:'n',umfang:'t',helfer:'n',fahrzeug:'t',km_strecke:'n',km_anfahrt:'n',von_geo:'t',nach_geo:'t'},
   auftraege: {datum:'d',titel:'t',kunde_id:'n',anfrage_id:'n',von:'t',nach:'t',km:'n',preis:'n',quelle:'t',status:'t',notizen:'t'},
   angebote:  {nummer:'t',kunde_id:'n',anfrage_id:'n',datum:'d',gueltig_bis:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',notizen:'t'},
   rechnungen:{nummer:'t',kunde_id:'n',datum:'d',leistungsdatum:'d',faellig:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',bezahlt_am:'d',angebot_id:'n',auftrag_id:'n',notizen:'t'},
@@ -1105,17 +1105,52 @@ function viewAnfrageNeu(){
     <div class="fotos full" id="q-preview"></div>
   </div><div class="form-foot"><a class="btn" href="#konto">Abbrechen</a><button class="btn acc" type="submit" id="q-submit">Anfrage absenden</button></div></form></div>`;
 }
+/* Entfernung im Browser: Photon/Nominatim (Adresse) + OSRM (Fahrstrecke) */
+const GEO={cache:{}, route:{}, timer:null, stand:null};
+async function geoSuche(adr){
+  const q=String(adr||'').trim(); if (q.length<6) return null;
+  if (q in GEO.cache) return GEO.cache[q];
+  let p=null;
+  try { const r=await fetch('https://photon.komoot.io/api/?limit=1&lang=de&lat=50.8&lon=7.15&q='+encodeURIComponent(q)); if (r.ok){ const f=(await r.json()).features?.[0]; if (f && f.properties?.countrycode==='DE') p=[f.geometry.coordinates[0],f.geometry.coordinates[1]]; } } catch(e){}
+  if (!p){ try { const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q='+encodeURIComponent(q)); if (r.ok){ const d=await r.json(); if (d[0]) p=[Number(d[0].lon),Number(d[0].lat)]; } } catch(e){} }
+  GEO.cache[q]=p; return p;
+}
+async function geoRoute(a,b){
+  const k=a.join()+';'+b.join(); if (k in GEO.route) return GEO.route[k];
+  let km=null;
+  try { const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=false`); if (r.ok){ const m=(await r.json()).routes?.[0]?.distance; if (typeof m==='number') km=Math.round(m/100)/10; } } catch(e){}
+  if (km==null){ const R=6371,rad=x => x*Math.PI/180,dLa=rad(b[1]-a[1]),dLo=rad(b[0]-a[0]),h=Math.sin(dLa/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLo/2)**2; km=Math.round(2*R*Math.asin(Math.sqrt(h))*1.3*10)/10; }
+  GEO.route[k]=km; return km;
+}
+async function entfernungBerechnen(){
+  const von=$('#q-von')?.value.trim(), nach=$('#q-nach')?.value.trim();
+  const sitz=[FIRMA.Strasse,[FIRMA.PLZ,FIRMA.Ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Troisdorf';
+  if (!von || !nach || von.length<6 || nach.length<6){ GEO.stand=null; richtpreisAnzeigen(); return; }
+  const schluessel=von+'|'+nach; if (GEO.stand && GEO.stand.schluessel===schluessel) return;
+  GEO.stand={schluessel, laedt:true}; richtpreisAnzeigen();
+  const [pV,pN,pS]=[await geoSuche(von), await geoSuche(nach), await geoSuche(sitz)];
+  if (!GEO.stand || GEO.stand.schluessel!==schluessel) return;
+  if (!pV || !pN){ GEO.stand={schluessel, fehler: !pV?'Abholadresse':'Lieferadresse'}; richtpreisAnzeigen(); return; }
+  const km_strecke=await geoRoute(pV,pN), km_anfahrt=pS?await geoRoute(pS,pV):null;
+  if (!GEO.stand || GEO.stand.schluessel!==schluessel) return;
+  GEO.stand={schluessel, km_strecke, km_anfahrt, von_geo:pV[1].toFixed(5)+','+pV[0].toFixed(5), nach_geo:pN[1].toFixed(5)+','+pN[0].toFixed(5)};
+  richtpreisAnzeigen();
+}
 function richtpreisAnzeigen(){
   const box=$('#q-preis'); if (!box) return;
   const a={art:$('#q-art').value, umfang:$('#q-umfang').value, helfer:Number($('#q-helfer').value)||0, fahrzeug:($('input[name="q-fz"]:checked')||{}).value,
     von_etage:$('#q-von-etage').value, von_aufzug:$('#q-von-aufzug').checked, nach_etage:$('#q-nach-etage').value, nach_aufzug:$('#q-nach-aufzug').checked, wunschdatum:$('#q-datum').value};
   if (!a.umfang){ box.innerHTML=''; return; }
   const neu=!DB.angebote.length, angen=DB.angebote.filter(x => x.status==='Angenommen').length;
-  const r=berechneAngebot(FIRMA.Preise,a,{km_strecke:null,km_anfahrt:null,heute:todayISO(),neukunde:neu,angenommen:angen});
-  box.innerHTML=`<b>Ihr Richtpreis: ab ${eur(r.summe)}</b>${r.rabatt?` <span class="hint">inkl. ${esc(r.rabatt.name)} ${r.rabatt.prozent} %</span>`:''}<br><span class="hint">Bis ${PREISE().km_frei} km Strecke inklusive. Ihr genaues Festpreis-Angebot erhalten Sie direkt nach dem Absenden per E-Mail.</span>`;
+  const g=GEO.stand, mitKm=g && g.km_strecke!=null;
+  const r=berechneAngebot(FIRMA.Preise,a,{km_strecke:mitKm?g.km_strecke:null,km_anfahrt:mitKm?g.km_anfahrt:null,heute:todayISO(),neukunde:neu,angenommen:angen});
+  const info=g&&g.laedt?'Entfernung wird berechnet …':g&&g.fehler?`${g.fehler} nicht gefunden – bitte Straße, Hausnummer, PLZ und Ort prüfen.`:mitKm?`Strecke ca. ${num(g.km_strecke,0)} km (${PREISE().km_frei} km inklusive).`:`Bis ${PREISE().km_frei} km Strecke inklusive – nach Eingabe beider Adressen sehen Sie Ihren genauen Preis.`;
+  box.innerHTML=`<b>${mitKm&&r.ok?'Ihr Festpreis':'Ihr Richtpreis: ab'} ${eur(r.summe)}</b>${r.rabatt?` <span class="hint">inkl. ${esc(r.rabatt.name)} ${r.rabatt.prozent} %</span>`:''}<br><span class="hint">${esc(info)}${mitKm&&!r.ok?' Für diese Entfernung erstellen wir Ihr Angebot persönlich.':' Das verbindliche Angebot erhalten Sie direkt nach dem Absenden per E-Mail.'}</span>`;
 }
 ROUTES.anfrage.after = () => {
+  GEO.stand=null;
   $('#f-anfrage').addEventListener('input',richtpreisAnzeigen); $('#f-anfrage').addEventListener('change',richtpreisAnzeigen);
+  ['#q-von','#q-nach'].forEach(id => { $(id).addEventListener('input',() => { clearTimeout(GEO.timer); GEO.timer=setTimeout(entfernungBerechnen,900); }); $(id).addEventListener('change',entfernungBerechnen); });
   $('#q-fotos').onchange = e => {
     const files=[...e.target.files].slice(0,6);
     if (e.target.files.length>6) toast('Es werden nur die ersten 6 Fotos übernommen.');
@@ -1132,6 +1167,8 @@ ROUTES.anfrage.after = () => {
         nach_adresse:$('#q-nach').value.trim(), nach_etage:$('#q-nach-etage').value, nach_aufzug:$('#q-nach-aufzug').checked,
         beschreibung:$('#q-text').value.trim(), fotos,
         umfang:$('#q-umfang').value, helfer:Number($('#q-helfer').value)||0, fahrzeug:($('input[name="q-fz"]:checked')||{}).value||'sprinter'};
+      try { await entfernungBerechnen(); for (let i=0; i<30 && GEO.stand && GEO.stand.laedt; i++) await new Promise(r => setTimeout(r,500)); } catch(e){}
+      const g=GEO.stand; if (g && g.km_strecke!=null && g.schluessel===obj.von_adresse+'|'+obj.nach_adresse){ obj.km_strecke=g.km_strecke; obj.km_anfahrt=g.km_anfahrt; obj.von_geo=g.von_geo; obj.nach_geo=g.nach_geo; }
       if (!obj.umfang){ toast('Bitte angeben, wie viel transportiert werden soll.',true); $('#q-submit').disabled=false; busy(false); return; }
       const c=await backend.insert('anfragen',obj); DB.anfragen.push(c);
       go('konto'); toast('Vielen Dank! Ihr Festpreis-Angebot wird berechnet und kommt in wenigen Minuten per E-Mail und hier in Ihren Kundenbereich.');
