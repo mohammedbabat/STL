@@ -46,6 +46,9 @@ create table if not exists public.anfragen (
   nach_aufzug   boolean not null default false,
   beschreibung  text default '',
   fotos         text[] not null default '{}',
+  umfang        text default '',
+  helfer        integer not null default 0 check (helfer between 0 and 10),
+  fahrzeug      text default 'sprinter',
   status        text not null default 'Neu'
                 check (status in ('Neu','In Bearbeitung','Angebot gesendet','Bestätigt','Erledigt','Abgelehnt','Storniert')),
   admin_notiz   text default '',

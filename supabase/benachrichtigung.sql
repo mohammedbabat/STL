@@ -35,7 +35,8 @@ begin
   perform net.http_post(
     url     := 'https://qgufryptrecdlekwbslg.supabase.co/functions/v1/stl-mail',
     body    := jsonb_build_object('event', p_event, 'record', p_record),
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-stl-secret', v_secret)
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-stl-secret', v_secret),
+    timeout_milliseconds := 30000
   );
 exception when others then
   raise warning 'STL-Mail (%) fehlgeschlagen: %', p_event, sqlerrm;

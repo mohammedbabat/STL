@@ -228,6 +228,15 @@ body.busy{cursor:progress}
 .doc table.doc-bank td{padding:1px 14px 1px 0;border:0;vertical-align:top}
 .doc table.doc-bank td:first-child{color:#444}
 #print-area{display:none}
+.fz-wahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px}
+label.fz{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff;font-weight:400}
+label.fz input{margin:0;width:auto;flex:none;box-shadow:none}
+label.fz svg{flex:none}
+label.fz:has(input:checked){border-color:var(--acc);background:#f1f8f3}
+.richtpreis:not(:empty){background:#f1f8f3;border:1px solid #cfe6d7;border-radius:10px;padding:12px 14px}
+.preisliste{width:100%;max-width:720px;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
+.preisliste td{padding:10px 14px}
+.preisliste td.num{font-weight:700;color:var(--pri)}
 
 @media (max-width:900px){
  .hero .in,.split{grid-template-columns:minmax(0,1fr)}
@@ -332,7 +341,7 @@ const ETAGEN = ['','Erdgeschoss','Keller','1. OG','2. OG','3. OG','4. OG','5. OG
 
 const COLS = {
   kunden:    {name:'t',ansprechpartner:'t',strasse:'t',plz:'t',ort:'t',telefon:'t',email:'t',notizen:'t'},
-  anfragen:  {art:'t',wunschdatum:'d',flexibel:'b',von_adresse:'t',von_etage:'t',von_aufzug:'b',nach_adresse:'t',nach_etage:'t',nach_aufzug:'b',beschreibung:'t',fotos:'j',status:'t',admin_notiz:'t',kunde_id:'n'},
+  anfragen:  {art:'t',wunschdatum:'d',flexibel:'b',von_adresse:'t',von_etage:'t',von_aufzug:'b',nach_adresse:'t',nach_etage:'t',nach_aufzug:'b',beschreibung:'t',fotos:'j',status:'t',admin_notiz:'t',kunde_id:'n',umfang:'t',helfer:'n',fahrzeug:'t'},
   auftraege: {datum:'d',titel:'t',kunde_id:'n',anfrage_id:'n',von:'t',nach:'t',km:'n',preis:'n',quelle:'t',status:'t',notizen:'t'},
   angebote:  {nummer:'t',kunde_id:'n',anfrage_id:'n',datum:'d',gueltig_bis:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',notizen:'t'},
   rechnungen:{nummer:'t',kunde_id:'n',datum:'d',leistungsdatum:'d',faellig:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',bezahlt_am:'d',angebot_id:'n',auftrag_id:'n',notizen:'t'},
@@ -351,6 +360,133 @@ const DEFAULT_FIRMA = {
   Rechnungseinleitung:'Für die erbrachten Leistungen erlaube ich mir, Folgendes in Rechnung zu stellen:',
   Rechnungstext:'Vielen Dank für Ihren Auftrag!',
   Angebotstext:'Vielen Dank für Ihre Anfrage. Gerne unterbreite ich Ihnen folgendes Angebot:'
+};
+/* <preislogik> */
+// ===== STL Preislogik (gemeinsam für Webseite und Edge Function) =====
+// Diese Datei ist die Quelle. tools/preislogik-einbauen.py kopiert sie in
+// index.html und supabase/functions/stl-mail/index.ts (zwischen den Markierungen).
+const PREISE_STANDARD = {
+  automatisch: true,
+  umfang: [
+    { key: "teil",         label: "1 Teil (z. B. Waschmaschine, Pakete)",        preis: 59,  std: 1 },
+    { key: "moebel_klein", label: "1–3 Möbelstücke (z. B. Sofa, Kommode)",       preis: 99,  std: 1.5 },
+    { key: "moebel_gross", label: "Mehrere Möbel (z. B. Schrank, IKEA-Lieferung)", preis: 149, std: 2 },
+    { key: "zimmer",       label: "WG-Zimmer / 1-Zimmer-Wohnung",                preis: 299, std: 3 },
+    { key: "wohnung2",     label: "2-Zimmer-Wohnung",                            preis: 449, std: 5 },
+  ],
+  fahrzeug: [
+    { key: "sprinter", label: "Sprinter (Kastenwagen)",                 aufpreis: 0 },
+    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 30 },
+  ],
+  helfer_max: 3,
+  helfer_std: 25,        // € pro Helfer und Stunde
+  km_frei: 15,           // Strecke Abholung → Lieferung inklusive
+  km_preis: 1.0,         // € pro weiteren km
+  anfahrt_frei: 20,      // Anfahrt ab Firmensitz zur Abholung inklusive
+  anfahrt_preis: 0.5,    // € pro weiteren km Anfahrt
+  km_max: 150,           // darüber: kein automatisches Angebot
+  etage: 15,             // € pro Etage ohne Aufzug (je Adresse)
+  wochenende: 20,        // % Zuschlag Samstag/Sonntag
+  rabatt_online: 5,      // % immer (Online-Buchung)
+  rabatt_neukunde: 10,   // % erstes Angebot
+  rabatt_treue: 10,      // % Treuekunde
+  treue_ab: 2,           // ab so vielen angenommenen Angeboten
+  aktion_name: "Neujahrs-Angebot",
+  aktion_rabatt: 15,     // %
+  aktion_von: "01-01",   // MM-TT
+  aktion_bis: "01-31",
+};
+
+function preiseMitStandard(p) {
+  const s = PREISE_STANDARD, x = p || {};
+  const out = { ...s, ...x };
+  out.umfang = Array.isArray(x.umfang) && x.umfang.length ? x.umfang : s.umfang;
+  out.fahrzeug = Array.isArray(x.fahrzeug) && x.fahrzeug.length ? x.fahrzeug : s.fahrzeug;
+  return out;
+}
+
+function etagenZahl(etage, aufzug) {
+  if (aufzug || !etage || etage === "Erdgeschoss") return 0;
+  if (etage === "Keller") return 1;
+  const n = parseInt(String(etage), 10);
+  return isNaN(n) ? 0 : Math.min(n, 6);
+}
+
+const rund2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const eurText = (n) => (Math.round(n * 100) / 100).toFixed(2).replace(".", ",") + " €";
+
+// Bester Rabatt (nicht addiert). ctx: { heute:'YYYY-MM-DD', neukunde:bool, angenommen:Zahl }
+function rabattFuer(P, ctx) {
+  const liste = [];
+  if (Number(P.rabatt_online) > 0) liste.push({ name: "Online-Rabatt", prozent: Number(P.rabatt_online) });
+  if (ctx.neukunde && Number(P.rabatt_neukunde) > 0) liste.push({ name: "Willkommens-Rabatt (erstes Angebot)", prozent: Number(P.rabatt_neukunde) });
+  if ((ctx.angenommen || 0) >= Number(P.treue_ab || 99) && Number(P.rabatt_treue) > 0) liste.push({ name: "Treue-Rabatt", prozent: Number(P.rabatt_treue) });
+  const md = String(ctx.heute || "").slice(5, 10);
+  if (Number(P.aktion_rabatt) > 0 && P.aktion_von && P.aktion_bis && md) {
+    const im = P.aktion_von <= P.aktion_bis ? (md >= P.aktion_von && md <= P.aktion_bis) : (md >= P.aktion_von || md <= P.aktion_bis);
+    if (im) liste.push({ name: P.aktion_name || "Aktion", prozent: Number(P.aktion_rabatt) });
+  }
+  liste.sort((a, b) => b.prozent - a.prozent);
+  return liste[0] || null;
+}
+
+// a: Anfrage; ctx: { km_strecke, km_anfahrt, heute, neukunde, angenommen }
+// km_* dürfen null sein (dann ohne Kilometer = Richtpreis)
+function berechneAngebot(Pin, a, ctx) {
+  const P = preiseMitStandard(Pin), pos = [], hinweise = [];
+  const u = P.umfang.find((x) => x.key === a.umfang);
+  if (!u) return { ok: false, grund: "Kein Umfang angegeben", positionen: [], summe: 0 };
+  pos.push({ beschreibung: `${a.art || "Transport"}: ${u.label} – Festpreis inkl. Fahrer, Be- und Entladen`, menge: 1, einheit: "Pauschal", preis: Number(u.preis) });
+
+  const f = P.fahrzeug.find((x) => x.key === a.fahrzeug) || P.fahrzeug[0];
+  if (f && Number(f.aufpreis) > 0) pos.push({ beschreibung: `Fahrzeug: ${f.label}`, menge: 1, einheit: "Pauschal", preis: Number(f.aufpreis) });
+
+  const helfer = Math.max(0, Math.min(Number(a.helfer) || 0, Number(P.helfer_max) || 3));
+  if (helfer > 0) {
+    const std = Number(u.std) || 1;
+    pos.push({ beschreibung: `Zusätzliche Tragehilfe: ${helfer} Helfer × ca. ${String(std).replace(".", ",")} Std.`, menge: rund2(helfer * std), einheit: "Std.", preis: Number(P.helfer_std) });
+  }
+
+  if (ctx.km_strecke != null) {
+    const km = Math.round(ctx.km_strecke), extra = km - Number(P.km_frei);
+    if (extra > 0) pos.push({ beschreibung: `Strecke Abholung → Lieferung ca. ${km} km (davon ${P.km_frei} km inklusive)`, menge: extra, einheit: "km", preis: Number(P.km_preis) });
+  }
+  if (ctx.km_anfahrt != null) {
+    const km = Math.round(ctx.km_anfahrt), extra = km - Number(P.anfahrt_frei);
+    if (extra > 0) pos.push({ beschreibung: `Anfahrt zur Abholung ca. ${km} km (davon ${P.anfahrt_frei} km inklusive)`, menge: extra, einheit: "km", preis: Number(P.anfahrt_preis) });
+  }
+
+  const ev = etagenZahl(a.von_etage, a.von_aufzug), en = etagenZahl(a.nach_etage, a.nach_aufzug);
+  if (ev + en > 0) {
+    const t = [ev ? `Abholung ${a.von_etage}` : "", en ? `Lieferung ${a.nach_etage}` : ""].filter(Boolean).join(", ");
+    pos.push({ beschreibung: `Etagenzuschlag ohne Aufzug (${t})`, menge: ev + en, einheit: "Etage", preis: Number(P.etage) });
+  }
+
+  let summe = pos.reduce((s, p) => s + rund2(p.menge * p.preis), 0);
+  if (a.wunschdatum && Number(P.wochenende) > 0) {
+    const tag = new Date(a.wunschdatum + "T12:00:00Z").getUTCDay();
+    if (tag === 0 || tag === 6) {
+      const z = rund2(summe * Number(P.wochenende) / 100);
+      pos.push({ beschreibung: `Wochenendzuschlag ${P.wochenende} % (${tag === 6 ? "Samstag" : "Sonntag"})`, menge: 1, einheit: "Pauschal", preis: z });
+      summe += z;
+    }
+  }
+  const r = rabattFuer(P, ctx);
+  if (r) {
+    const minus = rund2(summe * r.prozent / 100);
+    pos.push({ beschreibung: `${r.name} ${r.prozent} %`, menge: 1, einheit: "Pauschal", preis: -minus });
+    summe -= minus;
+  }
+  if (ctx.km_strecke != null && ctx.km_strecke > Number(P.km_max)) hinweise.push(`Strecke über ${P.km_max} km`);
+  if (ctx.km_anfahrt != null && ctx.km_anfahrt > Number(P.km_max)) hinweise.push(`Anfahrt über ${P.km_max} km`);
+  return { ok: hinweise.length === 0, grund: hinweise.join(", "), positionen: pos, summe: rund2(summe), rabatt: r };
+}
+// ===== Ende Preislogik =====
+/* </preislogik> */
+const PREISE = () => preiseMitStandard(FIRMA.Preise);
+const FZ_ICON = {
+  sprinter:`<svg viewBox="0 0 64 36" width="64" height="36" aria-hidden="true"><path d="M3 9a5 5 0 0 1 5-5h32c3 0 5 1 7 3l8 9c1 1 2 3 2 5v7H3z" fill="#2e8b57"/><path d="M41 8h3l7 8h-10z" fill="#d9efe2"/><rect x="8" y="9" width="10" height="6" rx="1" fill="#d9efe2"/><rect x="21" y="9" width="10" height="6" rx="1" fill="#d9efe2"/><circle cx="14" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/><circle cx="47" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/></svg>`,
+  koffer:`<svg viewBox="0 0 64 36" width="64" height="36" aria-hidden="true"><rect x="8" y="2" width="34" height="24" rx="2" fill="#2e8b57"/><path d="M42 10h8c2 0 3 1 4 2l5 6c1 1 1 2 1 3v5H42z" fill="#2e8b57"/><path d="M45 12h5l5 6h-10z" fill="#d9efe2"/><rect x="1" y="24" width="8" height="2.5" fill="#1b5e34"/><path d="M8 26V14" stroke="#1b5e34" stroke-width="2"/><circle cx="17" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/><circle cx="50" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/></svg>`
 };
 
 const LOGO_SVG = `<svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="5" width="23" height="17" rx="2" fill="#fff"/><path d="M24 10h8l6 6v6H24z" fill="#2e8b57"/><path d="M27 12h4.5l3.5 4h-8z" fill="#1b5e34"/><circle cx="9" cy="24" r="4" fill="#1b5e34" stroke="#fff" stroke-width="2"/><circle cx="31" cy="24" r="4" fill="#1b5e34" stroke="#fff" stroke-width="2"/></svg>`;
@@ -726,7 +862,7 @@ function rerender(){ const y=window.scrollY; route(); window.scrollTo(0,y); }
    ===================================================================== */
 function renderSiteChrome(){
   $('.site-head .logo').innerHTML=brandHTML(FIRMA.Untertitel||''); setFavicon();
-  const pub=`<a class="hide-sm" href="#start" onclick="scrollToSec('leistungen');return false">Leistungen</a><a class="hide-sm" href="#start" onclick="scrollToSec('ablauf');return false">Ablauf</a><a class="hide-sm" href="#start" onclick="scrollToSec('kontakt');return false">Kontakt</a>`;
+  const pub=`<a class="hide-sm" href="#start" onclick="scrollToSec('leistungen');return false">Leistungen</a><a href="#start" onclick="scrollToSec('preise');return false">Preise</a><a class="hide-sm" href="#start" onclick="scrollToSec('ablauf');return false">Ablauf</a><a class="hide-sm" href="#start" onclick="scrollToSec('kontakt');return false">Kontakt</a>`;
   let right;
   if (!USER) right=`<a href="#login">Anmelden</a><a class="btn acc sm" href="#registrieren" style="color:#fff;padding:7px 14px">Registrieren</a>`;
   else if (isAdmin()) right=`<a href="#admin">Admin-Bereich</a><a href="#" onclick="logout();return false">Abmelden</a>`;
@@ -767,6 +903,15 @@ const ICONS = {
   klein:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#23783f" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
   gewerbe:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#23783f" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>'
 };
+function preislisteHTML(){
+  const P=PREISE(), r=rabattFuer(P,{heute:todayISO(),neukunde:true,angenommen:0});
+  const zeilen=[...P.umfang].sort((a,b) => a.preis-b.preis).map(u => `<tr><td>${esc(u.label)}</td><td class="num">ab ${eur(u.preis)}</td></tr>`).join('');
+  return `<section class="band white" id="preise"><div class="in">
+    <h2>Preise</h2><p class="lead">Festpreise inklusive Fahrer, Be- und Entladen – von günstig bis groß.${r?` Für Neukunden: <b>${esc(r.prozent)} % ${esc(r.name)}</b>.`:''}</p>
+    <div class="table-wrap"><table class="preisliste"><tbody>${zeilen}</tbody></table></div>
+    <p class="hint" style="margin-top:12px">Bis ${P.km_frei} km Strecke inklusive, danach ${eur(P.km_preis)} pro km. Etage ohne Aufzug ${eur(P.etage)}, zusätzlicher Helfer ${eur(P.helfer_std)} pro Stunde, Wochenende +${P.wochenende} %. ${P.fahrzeug.filter(f => Number(f.aufpreis)>0).map(f => esc(f.label)+' +'+eur(f.aufpreis)).join(', ')}. Ihr genaues Festpreis-Angebot erhalten Sie direkt nach Ihrer Anfrage per E-Mail.</p>
+  </div></section>`;
+}
 function viewStart(){
   const F=FIRMA;
   const kontakt=[F.Telefon?`<div class="row"><b>Telefon</b><a href="tel:${esc(F.Telefon.replace(/\s/g,''))}">${esc(F.Telefon)}</a></div>`:'', F.Email?`<div class="row"><b>E-Mail</b><a href="mailto:${esc(F.Email)}">${esc(F.Email)}</a></div>`:'', (F.PLZ||F.Ort)?`<div class="row"><b>Standort</b><span>${esc([F.PLZ,F.Ort].filter(Boolean).join(' '))}</span></div>`:''].join('');
@@ -788,6 +933,7 @@ function viewStart(){
       <div class="svc"><div class="ic">${ICONS.klein}</div><h3>Kleintransporte</h3><p>Waschmaschine, Kühlschrank, Pakete, Paletten und sperrige Gegenstände.</p></div>
       <div class="svc"><div class="ic">${ICONS.gewerbe}</div><h3>Für Gewerbe</h3><p>Lieferungen und Transporte für Firmen, Händler und Handwerksbetriebe.</p></div>
     </div></div></section>
+  ${preislisteHTML()}
   <section class="band white" id="ablauf"><div class="in">
     <h2>So einfach geht's</h2><p class="lead">Alles online – ohne Hin und Her am Telefon.</p>
     <div class="steps">
@@ -920,7 +1066,8 @@ function reqCard(a){
 }
 function anfrageDetailsHTML(a){
   const etage=(e,z) => [e,z?'mit Aufzug':(e && e!=='Erdgeschoss'?'ohne Aufzug':'')].filter(Boolean).join(', ');
-  return `<dl class="kv"><dt>Art</dt><dd>${esc(a.art)}</dd><dt>Wunschtermin</dt><dd>${a.wunschdatum?dDE(a.wunschdatum):'offen'}${a.flexibel?' (flexibel)':''}</dd>
+  const P=PREISE(), um=P.umfang.find(x => x.key===a.umfang), fz=P.fahrzeug.find(x => x.key===a.fahrzeug);
+  return `<dl class="kv"><dt>Art</dt><dd>${esc(a.art)}</dd>${um?`<dt>Umfang</dt><dd>${esc(um.label)}</dd>`:''}${fz?`<dt>Fahrzeug</dt><dd>${esc(fz.label)}</dd>`:''}${a.umfang?`<dt>Helfer</dt><dd>${Number(a.helfer)?esc(a.helfer)+' zusätzlich':'keine (nur Fahrer)'}</dd>`:''}<dt>Wunschtermin</dt><dd>${a.wunschdatum?dDE(a.wunschdatum):'offen'}${a.flexibel?' (flexibel)':''}</dd>
   <dt>Abholung</dt><dd>${esc(a.von_adresse)}${etage(a.von_etage,a.von_aufzug)?'<br><span class="hint">'+esc(etage(a.von_etage,a.von_aufzug))+'</span>':''}</dd>
   <dt>Lieferung</dt><dd>${esc(a.nach_adresse)}${etage(a.nach_etage,a.nach_aufzug)?'<br><span class="hint">'+esc(etage(a.nach_etage,a.nach_aufzug))+'</span>':''}</dd>
   <dt>Beschreibung</dt><dd style="white-space:pre-wrap">${esc(a.beschreibung)||'—'}</dd><dt>Status</dt><dd>${badge(a.status)}</dd><dt>Fotos</dt><dd><div class="fotos" id="fotos-${a.id}"><span class="hint">Lade …</span></div></dd></dl>`;
@@ -941,7 +1088,11 @@ function viewAnfrageNeu(){
   return `<div class="page"><h1>Neue Transportanfrage</h1>${kundeTabs('anfrage')}
   <form class="card" id="f-anfrage"><div class="form-grid">
     <label class="f">Was soll transportiert werden? *<select id="q-art">${opts(ANFRAGE_ARTEN,'Möbeltransport')}</select></label>
+    <label class="f">Wie viel? *<select id="q-umfang" required><option value="">Bitte wählen …</option>${PREISE().umfang.map(u => `<option value="${esc(u.key)}">${esc(u.label)}</option>`).join('')}</select></label>
+    <div class="f full"><span>Fahrzeug *</span><div class="fz-wahl">${PREISE().fahrzeug.map((f,i) => `<label class="fz"><input type="radio" name="q-fz" value="${esc(f.key)}" ${i===0?'checked':''}>${FZ_ICON[f.key]||FZ_ICON.sprinter}<span><b>${esc(f.label)}</b><br><span class="hint">${Number(f.aufpreis)>0?'+ '+eur(f.aufpreis):'ohne Aufpreis'}</span></span></label>`).join('')}</div></div>
+    <label class="f">Wie viele Helfer zusätzlich zum Fahrer?<select id="q-helfer">${Array.from({length:(Number(PREISE().helfer_max)||3)+1},(_,i) => `<option value="${i}">${i===0?'Keine – der Fahrer hilft beim Tragen':i===1?'1 Helfer':i+' Helfer'}</option>`).join('')}</select></label>
     <label class="f">Wunschtermin<input type="date" id="q-datum" min="${todayISO()}"></label>
+    <div class="full richtpreis" id="q-preis"></div>
     <label class="chk full"><input type="checkbox" id="q-flex"><span>Mein Termin ist flexibel (± einige Tage)</span></label>
     <label class="f full">Abholadresse * <input id="q-von" placeholder="Straße Nr., PLZ Ort" required></label>
     <label class="f">Etage Abholung<select id="q-von-etage">${opts(ETAGEN,'')}</select></label>
@@ -954,7 +1105,17 @@ function viewAnfrageNeu(){
     <div class="fotos full" id="q-preview"></div>
   </div><div class="form-foot"><a class="btn" href="#konto">Abbrechen</a><button class="btn acc" type="submit" id="q-submit">Anfrage absenden</button></div></form></div>`;
 }
+function richtpreisAnzeigen(){
+  const box=$('#q-preis'); if (!box) return;
+  const a={art:$('#q-art').value, umfang:$('#q-umfang').value, helfer:Number($('#q-helfer').value)||0, fahrzeug:($('input[name="q-fz"]:checked')||{}).value,
+    von_etage:$('#q-von-etage').value, von_aufzug:$('#q-von-aufzug').checked, nach_etage:$('#q-nach-etage').value, nach_aufzug:$('#q-nach-aufzug').checked, wunschdatum:$('#q-datum').value};
+  if (!a.umfang){ box.innerHTML=''; return; }
+  const neu=!DB.angebote.length, angen=DB.angebote.filter(x => x.status==='Angenommen').length;
+  const r=berechneAngebot(FIRMA.Preise,a,{km_strecke:null,km_anfahrt:null,heute:todayISO(),neukunde:neu,angenommen:angen});
+  box.innerHTML=`<b>Ihr Richtpreis: ab ${eur(r.summe)}</b>${r.rabatt?` <span class="hint">inkl. ${esc(r.rabatt.name)} ${r.rabatt.prozent} %</span>`:''}<br><span class="hint">Bis ${PREISE().km_frei} km Strecke inklusive. Ihr genaues Festpreis-Angebot erhalten Sie direkt nach dem Absenden per E-Mail.</span>`;
+}
 ROUTES.anfrage.after = () => {
+  $('#f-anfrage').addEventListener('input',richtpreisAnzeigen); $('#f-anfrage').addEventListener('change',richtpreisAnzeigen);
   $('#q-fotos').onchange = e => {
     const files=[...e.target.files].slice(0,6);
     if (e.target.files.length>6) toast('Es werden nur die ersten 6 Fotos übernommen.');
@@ -969,9 +1130,11 @@ ROUTES.anfrage.after = () => {
       const obj={art:$('#q-art').value, wunschdatum:$('#q-datum').value, flexibel:$('#q-flex').checked,
         von_adresse:$('#q-von').value.trim(), von_etage:$('#q-von-etage').value, von_aufzug:$('#q-von-aufzug').checked,
         nach_adresse:$('#q-nach').value.trim(), nach_etage:$('#q-nach-etage').value, nach_aufzug:$('#q-nach-aufzug').checked,
-        beschreibung:$('#q-text').value.trim(), fotos};
+        beschreibung:$('#q-text').value.trim(), fotos,
+        umfang:$('#q-umfang').value, helfer:Number($('#q-helfer').value)||0, fahrzeug:($('input[name="q-fz"]:checked')||{}).value||'sprinter'};
+      if (!obj.umfang){ toast('Bitte angeben, wie viel transportiert werden soll.',true); $('#q-submit').disabled=false; busy(false); return; }
       const c=await backend.insert('anfragen',obj); DB.anfragen.push(c);
-      go('konto'); toast('Vielen Dank! Ihre Anfrage ist eingegangen. Sie erhalten Ihr Angebot hier in Ihrem Kundenbereich.');
+      go('konto'); toast('Vielen Dank! Ihr Festpreis-Angebot wird berechnet und kommt in wenigen Minuten per E-Mail und hier in Ihren Kundenbereich.');
     } catch(err){ toast('Anfrage konnte nicht gesendet werden: '+err.message,true); const b=$('#q-submit'); if (b) b.disabled=false; }
     finally { busy(false); }
   };
@@ -1411,6 +1574,7 @@ function adminEinstellungen(){
     ${fld('UstSatz','Standard-USt-Satz (%)','number')}${fld('Umsatzgrenze','Kleinunternehmer-Grenze (€)','number')}${fld('Zahlungsziel','Zahlungsziel (Tage)','number')}${fld('AngebotGueltig','Angebote gültig (Tage)','number')}
     ${fld('PraefixRechnung','Präfix Rechnungsnummer')}${fld('PraefixAngebot','Präfix Angebotsnummer')}${ta('Rechnungseinleitung','Einleitung Rechnung')}${ta('Rechnungstext','Schlusstext Rechnung')}${ta('Angebotstext','Einleitung Angebot')}</div>
     <div class="form-foot"><button class="btn pri" onclick="saveAdmin()">Speichern</button></div></div>
+  ${preiseEinstellungenHTML()}
   <div class="card"><h3>Benutzer & Rollen</h3><p class="hint" style="margin-top:-6px">Admins sehen Dashboard und Verwaltung. Kunden sehen nur ihre eigenen Anfragen, Angebote und Rechnungen.</p>
     ${konten.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th></th></tr></thead><tbody>${konten.map(({k,p}) => `<tr><td>${esc(k.name)}</td><td>${esc(k.email)}</td><td>${badge(p.rolle==='admin'?'Admin':'Kunde')}</td><td><div class="actions">${p.id===USER.id?'<span class="hint">Sie</span>':`<button class="btn sm" onclick="setRolle('${esc(p.id)}','${p.rolle==='admin'?'kunde':'admin'}')">${p.rolle==='admin'?'Admin entfernen':'Zum Admin machen'}</button>`}</div></td></tr>`).join('')}</tbody></table></div>`:empty('Noch keine registrierten Benutzer.')}</div>
   <div class="card"><h3>Export</h3><div class="toolbar"><button class="btn" onclick="exportBackup()">Datensicherung (JSON)</button><select class="w-auto" id="eurYear">${opts(years,new Date().getFullYear())}</select><button class="btn" onclick="exportEUR(Number($('#eurYear').value))">EÜR-Export (CSV)</button></div></div>
@@ -1433,6 +1597,46 @@ async function logoEntfernen(){
   busy(true);
   try { const obj={...FIRMA}; delete obj.Logo; await backend.saveFirma(obj); FIRMA={...DEFAULT_FIRMA,...obj}; toast('Logo entfernt.'); rerender(); }
   catch(e){ toast(e.message,true); }
+  finally { busy(false); }
+}
+function preiseEinstellungenHTML(){
+  const P=PREISE(), n=(k,l,step='1') => `<label class="f">${esc(l)}<input id="p_${k}" type="number" step="${step}" value="${esc(P[k])}"></label>`;
+  return `<div class="card"><h3>Preise & Rabatte (automatisches Angebot)</h3><p class="hint" style="margin-top:-6px">Nach jeder neuen Anfrage berechnet die Webseite mit diesen Regeln ein Festpreis-Angebot und schickt es sofort an den Kunden. Es gilt immer nur der höchste Rabatt.</p>
+    <label class="chk"><input type="checkbox" id="p_automatisch" ${P.automatisch?'checked':''}><span>Angebote automatisch berechnen und senden</span></label>
+    <h4 style="margin:14px 0 6px">Festpreise nach Umfang</h4>
+    <div class="table-wrap"><table><thead><tr><th>Bezeichnung</th><th class="num">Preis (€)</th><th class="num">Dauer (Std.)</th></tr></thead><tbody>
+    ${P.umfang.map((u,i) => `<tr><td><input id="pu_l_${i}" value="${esc(u.label)}" data-key="${esc(u.key)}"></td><td class="num"><input id="pu_p_${i}" type="number" step="1" value="${esc(u.preis)}" style="max-width:100px"></td><td class="num"><input id="pu_s_${i}" type="number" step="0.5" value="${esc(u.std)}" style="max-width:90px"></td></tr>`).join('')}
+    </tbody></table></div>
+    <h4 style="margin:14px 0 6px">Fahrzeuge</h4>
+    <div class="form-grid">${P.fahrzeug.map((f,i) => `<label class="f">${esc(f.label)} – Aufpreis (€)<input id="pf_${i}" type="number" step="1" value="${esc(f.aufpreis)}" data-key="${esc(f.key)}"></label>`).join('')}</div>
+    <h4 style="margin:14px 0 6px">Zuschläge</h4>
+    <div class="form-grid">${n('helfer_std','Helfer (€ pro Std.)')}${n('helfer_max','Max. Helfer')}${n('etage','Etage ohne Aufzug (€)')}${n('wochenende','Wochenende (%)')}
+    ${n('km_frei','Strecke inklusive (km)')}${n('km_preis','Weitere km (€)','0.1')}${n('anfahrt_frei','Anfahrt inklusive (km)')}${n('anfahrt_preis','Weitere Anfahrt-km (€)','0.1')}${n('km_max','Kein Auto-Angebot über (km)')}</div>
+    <h4 style="margin:14px 0 6px">Rabatte</h4>
+    <div class="form-grid">${n('rabatt_online','Online-Rabatt immer (%)')}${n('rabatt_neukunde','Erstes Angebot / Neukunde (%)')}${n('rabatt_treue','Treuekunde (%)')}${n('treue_ab','Treuekunde ab … angenommenen Angeboten')}
+    <label class="f">Aktion – Name<input id="p_aktion_name" value="${esc(P.aktion_name)}"></label>${n('aktion_rabatt','Aktion (%)')}
+    <label class="f">Aktion von (MM-TT)<input id="p_aktion_von" value="${esc(P.aktion_von)}" placeholder="01-01"></label><label class="f">Aktion bis (MM-TT)<input id="p_aktion_bis" value="${esc(P.aktion_bis)}" placeholder="01-31"></label></div>
+    <div class="form-foot"><button class="btn" onclick="preiseZuruecksetzen()">Standardpreise</button><button class="btn pri" onclick="savePreise()">Preise speichern</button></div></div>`;
+}
+async function savePreise(){
+  const P=PREISE(), v=k => $('#p_'+k).value.trim(), num=k => Number(v(k))||0;
+  const neu={...P, automatisch:$('#p_automatisch').checked,
+    umfang:P.umfang.map((u,i) => ({key:u.key, label:$('#pu_l_'+i).value.trim()||u.label, preis:Number($('#pu_p_'+i).value)||0, std:Number($('#pu_s_'+i).value)||1})),
+    fahrzeug:P.fahrzeug.map((f,i) => ({...f, aufpreis:Number($('#pf_'+i).value)||0})),
+    aktion_name:v('aktion_name'), aktion_von:v('aktion_von'), aktion_bis:v('aktion_bis')};
+  ['helfer_std','helfer_max','etage','wochenende','km_frei','km_preis','anfahrt_frei','anfahrt_preis','km_max','rabatt_online','rabatt_neukunde','rabatt_treue','treue_ab','aktion_rabatt'].forEach(k => neu[k]=num(k));
+  if (!/^\d\d-\d\d$/.test(neu.aktion_von)||!/^\d\d-\d\d$/.test(neu.aktion_bis)) return toast('Aktion von/bis bitte im Format MM-TT, z. B. 01-01.',true);
+  await firmaSpeichern({...FIRMA, Preise:neu},'Preise gespeichert.');
+}
+async function preiseZuruecksetzen(){
+  if (!confirm('Alle Preise und Rabatte auf die Standardwerte zurücksetzen?')) return;
+  const obj={...FIRMA}; delete obj.Preise; await firmaSpeichern(obj,'Standardpreise wiederhergestellt.');
+}
+async function firmaSpeichern(obj,msg){
+  if (obj.Logo===STL_LOGO) delete obj.Logo;
+  busy(true);
+  try { await backend.saveFirma(obj); FIRMA={...DEFAULT_FIRMA,...obj}; toast(msg); rerender(); }
+  catch(e){ toast('Fehler beim Speichern: '+e.message,true); }
   finally { busy(false); }
 }
 async function saveAdmin(){

@@ -117,10 +117,14 @@ ${button ? `<div style="margin:24px 0 6px"><a href="${esc(button.url)}" style="b
 }
 const zeile = (l: string, v: string) =>
   `<tr><td style="padding:5px 14px 5px 0;color:#55705f;vertical-align:top;white-space:nowrap">${l}</td><td style="padding:5px 0;vertical-align:top">${v}</td></tr>`;
-function anfrageTabelle(a: Rec, mitFotos: string[] = []) {
+function anfrageTabelle(a: Rec, mitFotos: string[] = [], F: Rec = {}) {
   const v = etage(a.von_etage, a.von_aufzug), n = etage(a.nach_etage, a.nach_aufzug);
+  const P = preiseMitStandard(F.Preise), um = P.umfang.find((x: Rec) => x.key === a.umfang), fz = P.fahrzeug.find((x: Rec) => x.key === a.fahrzeug);
   return `<table style="border-collapse:collapse;width:100%">
 ${zeile("Art", esc(a.art))}
+${um ? zeile("Umfang", esc(um.label)) : ""}
+${fz ? zeile("Fahrzeug", esc(fz.label)) : ""}
+${a.umfang ? zeile("Helfer", Number(a.helfer) ? esc(a.helfer) + " zusätzlich" : "keine (nur Fahrer)") : ""}
 ${zeile("Wunschtermin", (a.wunschdatum ? esc(dDE(a.wunschdatum)) : "offen") + (a.flexibel ? " (flexibel)" : ""))}
 ${zeile("Abholung", esc(a.von_adresse) + (v ? `<br><span style="color:#55705f">${esc(v)}</span>` : ""))}
 ${zeile("Lieferung", esc(a.nach_adresse) + (n ? `<br><span style="color:#55705f">${esc(n)}</span>` : ""))}
@@ -137,6 +141,207 @@ function positionen(d: Rec) {
 const gruss = (F: Rec) => `<p>Mit freundlichen Grüßen<br>${esc(F.Inhaber || F.Firmenname || "STL")}<br>${esc(F.Firmenname || "STL")} – ${esc(F.Untertitel || "Sicher Transporter Logistik")}</p>`;
 const anrede = (k: Rec | null) => `<p>Guten Tag${k?.name ? " " + esc(k.name) : ""},</p>`;
 
+/* <preislogik> */
+// ===== STL Preislogik (gemeinsam für Webseite und Edge Function) =====
+// Diese Datei ist die Quelle. tools/preislogik-einbauen.py kopiert sie in
+// index.html und supabase/functions/stl-mail/index.ts (zwischen den Markierungen).
+const PREISE_STANDARD = {
+  automatisch: true,
+  umfang: [
+    { key: "teil",         label: "1 Teil (z. B. Waschmaschine, Pakete)",        preis: 59,  std: 1 },
+    { key: "moebel_klein", label: "1–3 Möbelstücke (z. B. Sofa, Kommode)",       preis: 99,  std: 1.5 },
+    { key: "moebel_gross", label: "Mehrere Möbel (z. B. Schrank, IKEA-Lieferung)", preis: 149, std: 2 },
+    { key: "zimmer",       label: "WG-Zimmer / 1-Zimmer-Wohnung",                preis: 299, std: 3 },
+    { key: "wohnung2",     label: "2-Zimmer-Wohnung",                            preis: 449, std: 5 },
+  ],
+  fahrzeug: [
+    { key: "sprinter", label: "Sprinter (Kastenwagen)",                 aufpreis: 0 },
+    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 30 },
+  ],
+  helfer_max: 3,
+  helfer_std: 25,        // € pro Helfer und Stunde
+  km_frei: 15,           // Strecke Abholung → Lieferung inklusive
+  km_preis: 1.0,         // € pro weiteren km
+  anfahrt_frei: 20,      // Anfahrt ab Firmensitz zur Abholung inklusive
+  anfahrt_preis: 0.5,    // € pro weiteren km Anfahrt
+  km_max: 150,           // darüber: kein automatisches Angebot
+  etage: 15,             // € pro Etage ohne Aufzug (je Adresse)
+  wochenende: 20,        // % Zuschlag Samstag/Sonntag
+  rabatt_online: 5,      // % immer (Online-Buchung)
+  rabatt_neukunde: 10,   // % erstes Angebot
+  rabatt_treue: 10,      // % Treuekunde
+  treue_ab: 2,           // ab so vielen angenommenen Angeboten
+  aktion_name: "Neujahrs-Angebot",
+  aktion_rabatt: 15,     // %
+  aktion_von: "01-01",   // MM-TT
+  aktion_bis: "01-31",
+};
+
+function preiseMitStandard(p) {
+  const s = PREISE_STANDARD, x = p || {};
+  const out = { ...s, ...x };
+  out.umfang = Array.isArray(x.umfang) && x.umfang.length ? x.umfang : s.umfang;
+  out.fahrzeug = Array.isArray(x.fahrzeug) && x.fahrzeug.length ? x.fahrzeug : s.fahrzeug;
+  return out;
+}
+
+function etagenZahl(etage, aufzug) {
+  if (aufzug || !etage || etage === "Erdgeschoss") return 0;
+  if (etage === "Keller") return 1;
+  const n = parseInt(String(etage), 10);
+  return isNaN(n) ? 0 : Math.min(n, 6);
+}
+
+const rund2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const eurText = (n) => (Math.round(n * 100) / 100).toFixed(2).replace(".", ",") + " €";
+
+// Bester Rabatt (nicht addiert). ctx: { heute:'YYYY-MM-DD', neukunde:bool, angenommen:Zahl }
+function rabattFuer(P, ctx) {
+  const liste = [];
+  if (Number(P.rabatt_online) > 0) liste.push({ name: "Online-Rabatt", prozent: Number(P.rabatt_online) });
+  if (ctx.neukunde && Number(P.rabatt_neukunde) > 0) liste.push({ name: "Willkommens-Rabatt (erstes Angebot)", prozent: Number(P.rabatt_neukunde) });
+  if ((ctx.angenommen || 0) >= Number(P.treue_ab || 99) && Number(P.rabatt_treue) > 0) liste.push({ name: "Treue-Rabatt", prozent: Number(P.rabatt_treue) });
+  const md = String(ctx.heute || "").slice(5, 10);
+  if (Number(P.aktion_rabatt) > 0 && P.aktion_von && P.aktion_bis && md) {
+    const im = P.aktion_von <= P.aktion_bis ? (md >= P.aktion_von && md <= P.aktion_bis) : (md >= P.aktion_von || md <= P.aktion_bis);
+    if (im) liste.push({ name: P.aktion_name || "Aktion", prozent: Number(P.aktion_rabatt) });
+  }
+  liste.sort((a, b) => b.prozent - a.prozent);
+  return liste[0] || null;
+}
+
+// a: Anfrage; ctx: { km_strecke, km_anfahrt, heute, neukunde, angenommen }
+// km_* dürfen null sein (dann ohne Kilometer = Richtpreis)
+function berechneAngebot(Pin, a, ctx) {
+  const P = preiseMitStandard(Pin), pos = [], hinweise = [];
+  const u = P.umfang.find((x) => x.key === a.umfang);
+  if (!u) return { ok: false, grund: "Kein Umfang angegeben", positionen: [], summe: 0 };
+  pos.push({ beschreibung: `${a.art || "Transport"}: ${u.label} – Festpreis inkl. Fahrer, Be- und Entladen`, menge: 1, einheit: "Pauschal", preis: Number(u.preis) });
+
+  const f = P.fahrzeug.find((x) => x.key === a.fahrzeug) || P.fahrzeug[0];
+  if (f && Number(f.aufpreis) > 0) pos.push({ beschreibung: `Fahrzeug: ${f.label}`, menge: 1, einheit: "Pauschal", preis: Number(f.aufpreis) });
+
+  const helfer = Math.max(0, Math.min(Number(a.helfer) || 0, Number(P.helfer_max) || 3));
+  if (helfer > 0) {
+    const std = Number(u.std) || 1;
+    pos.push({ beschreibung: `Zusätzliche Tragehilfe: ${helfer} Helfer × ca. ${String(std).replace(".", ",")} Std.`, menge: rund2(helfer * std), einheit: "Std.", preis: Number(P.helfer_std) });
+  }
+
+  if (ctx.km_strecke != null) {
+    const km = Math.round(ctx.km_strecke), extra = km - Number(P.km_frei);
+    if (extra > 0) pos.push({ beschreibung: `Strecke Abholung → Lieferung ca. ${km} km (davon ${P.km_frei} km inklusive)`, menge: extra, einheit: "km", preis: Number(P.km_preis) });
+  }
+  if (ctx.km_anfahrt != null) {
+    const km = Math.round(ctx.km_anfahrt), extra = km - Number(P.anfahrt_frei);
+    if (extra > 0) pos.push({ beschreibung: `Anfahrt zur Abholung ca. ${km} km (davon ${P.anfahrt_frei} km inklusive)`, menge: extra, einheit: "km", preis: Number(P.anfahrt_preis) });
+  }
+
+  const ev = etagenZahl(a.von_etage, a.von_aufzug), en = etagenZahl(a.nach_etage, a.nach_aufzug);
+  if (ev + en > 0) {
+    const t = [ev ? `Abholung ${a.von_etage}` : "", en ? `Lieferung ${a.nach_etage}` : ""].filter(Boolean).join(", ");
+    pos.push({ beschreibung: `Etagenzuschlag ohne Aufzug (${t})`, menge: ev + en, einheit: "Etage", preis: Number(P.etage) });
+  }
+
+  let summe = pos.reduce((s, p) => s + rund2(p.menge * p.preis), 0);
+  if (a.wunschdatum && Number(P.wochenende) > 0) {
+    const tag = new Date(a.wunschdatum + "T12:00:00Z").getUTCDay();
+    if (tag === 0 || tag === 6) {
+      const z = rund2(summe * Number(P.wochenende) / 100);
+      pos.push({ beschreibung: `Wochenendzuschlag ${P.wochenende} % (${tag === 6 ? "Samstag" : "Sonntag"})`, menge: 1, einheit: "Pauschal", preis: z });
+      summe += z;
+    }
+  }
+  const r = rabattFuer(P, ctx);
+  if (r) {
+    const minus = rund2(summe * r.prozent / 100);
+    pos.push({ beschreibung: `${r.name} ${r.prozent} %`, menge: 1, einheit: "Pauschal", preis: -minus });
+    summe -= minus;
+  }
+  if (ctx.km_strecke != null && ctx.km_strecke > Number(P.km_max)) hinweise.push(`Strecke über ${P.km_max} km`);
+  if (ctx.km_anfahrt != null && ctx.km_anfahrt > Number(P.km_max)) hinweise.push(`Anfahrt über ${P.km_max} km`);
+  return { ok: hinweise.length === 0, grund: hinweise.join(", "), positionen: pos, summe: rund2(summe), rabatt: r };
+}
+// ===== Ende Preislogik =====
+/* </preislogik> */
+
+// ---------------------------------------------------------------- Automatisches Angebot
+// Entfernungen: OpenStreetMap (Nominatim für Adressen, OSRM für die Fahrstrecke).
+const UA = { "User-Agent": "STL-Webseite/1.0 (info@sicher-tl.de)", "Accept-Language": "de" };
+const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const geoCache = new Map<string, [number, number] | null>();
+async function geocode(adr: string): Promise<[number, number] | null> {
+  const q = String(adr || "").trim();
+  if (q.length < 4) return null;
+  if (geoCache.has(q)) return geoCache.get(q)!;
+  await warte(1100); // Nominatim: höchstens 1 Anfrage pro Sekunde
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=${encodeURIComponent(q)}`, { headers: UA });
+  if (!res.ok) return null;
+  const d = await res.json();
+  const p: [number, number] | null = d?.[0] ? [Number(d[0].lon), Number(d[0].lat)] : null;
+  geoCache.set(q, p);
+  return p;
+}
+async function strasseKm(a: [number, number], b: [number, number]): Promise<number | null> {
+  const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=false`, { headers: UA });
+  if (!res.ok) return null;
+  const d = await res.json();
+  const m = d?.routes?.[0]?.distance;
+  return typeof m === "number" ? m / 1000 : null;
+}
+const heuteBerlin = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+const plusTage = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+async function naechsteAngebotsNummer(F: Rec, heute: string): Promise<string> {
+  const base = `${F.PraefixAngebot || "AN"}-${heute.slice(0, 4)}-`;
+  const { data } = await sb.from("angebote").select("nummer").like("nummer", base + "%");
+  let max = 0;
+  (data ?? []).forEach((x: Rec) => { const n = parseInt(String(x.nummer).slice(base.length), 10); if (n > max) max = n; });
+  return base + String(max + 1).padStart(4, "0");
+}
+
+async function autoAngebot(F: Rec, a: Rec): Promise<{ angebot?: Rec; grund?: string }> {
+  const P = preiseMitStandard(F.Preise);
+  if (!P.automatisch) return { grund: "automatische Angebote sind ausgeschaltet" };
+  if (!a.umfang) return { grund: "kein Umfang angegeben" };
+  if (!a.kunde_id) return { grund: "kein Kunde zugeordnet" };
+  const sitz = [F.Strasse, [F.PLZ, F.Ort].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "Troisdorf";
+  const pV = await geocode(a.von_adresse);
+  if (!pV) return { grund: `Abholadresse nicht gefunden („${a.von_adresse}“)` };
+  const pN = await geocode(a.nach_adresse);
+  if (!pN) return { grund: `Lieferadresse nicht gefunden („${a.nach_adresse}“)` };
+  const pS = await geocode(sitz);
+  const kmS = await strasseKm(pV, pN);
+  if (kmS == null) return { grund: "Fahrstrecke konnte nicht berechnet werden" };
+  const kmA = pS ? await strasseKm(pS, pV) : null;
+
+  const { data: alt } = await sb.from("angebote").select("status").eq("kunde_id", a.kunde_id);
+  const neukunde = !(alt ?? []).length;
+  const angenommen = (alt ?? []).filter((x: Rec) => x.status === "Angenommen").length;
+  const heute = heuteBerlin();
+  const r = berechneAngebot(P, a, { km_strecke: kmS, km_anfahrt: kmA, heute, neukunde, angenommen });
+  if (!r.ok) return { grund: r.grund };
+
+  const satz = F.Kleinunternehmer === false ? Number(F.UstSatz) || 19 : 0;
+  const netto = rund2(r.positionen.reduce((s: number, p: Rec) => s + rund2(p.menge * p.preis), 0));
+  const steuer = rund2(netto * satz / 100);
+  let gueltig = plusTage(heute, Number(F.AngebotGueltig) || 14);
+  if (a.wunschdatum && a.wunschdatum >= heute && a.wunschdatum < gueltig) gueltig = a.wunschdatum;
+  const notizen = "Dieses Angebot wurde automatisch auf Grundlage Ihrer Angaben berechnet (Entfernung laut Routenplaner). " +
+    "Weicht der tatsächliche Umfang deutlich ab, stimmen wir den Preis vor dem Transport mit Ihnen ab.";
+  for (let versuch = 0; versuch < 3; versuch++) {
+    const nummer = await naechsteAngebotsNummer(F, heute);
+    const { data, error } = await sb.from("angebote").insert({
+      nummer, kunde_id: a.kunde_id, anfrage_id: a.id, datum: heute, gueltig_bis: gueltig, status: "Gesendet",
+      positionen: r.positionen, steuersatz: satz, netto, steuer, brutto: rund2(netto + steuer), notizen,
+    }).select().single();
+    if (!error) {
+      await sb.from("anfragen").update({ status: "Angebot gesendet" }).eq("id", a.id);
+      return { angebot: { ...data, km_strecke: Math.round(kmS), km_anfahrt: kmA == null ? null : Math.round(kmA), rabatt: r.rabatt } };
+    }
+    if (!/duplicate|unique/i.test(error.message)) return { grund: "Speichern fehlgeschlagen: " + error.message };
+  }
+  return { grund: "Angebotsnummer konnte nicht vergeben werden" };
+}
+
 // ---------------------------------------------------------------- A) Datenbank-Ereignisse
 async function ereignis(event: string, r: Rec) {
   const F = await firma();
@@ -151,14 +356,21 @@ ${zeile("Kunde", `<b>${esc(k.name)}</b>`)}${zeile("Telefon", k.telefon ? `<a hre
       const { data } = await sb.storage.from("fotos").createSignedUrls(r.fotos, 60 * 60 * 24 * 7);
       fotos = (data ?? []).map((d: Rec) => d.signedUrl).filter(Boolean);
     }
-    await sende(await admins(), `Neue Anfrage: ${r.art} – ${k?.name ?? "Kunde"}${r.wunschdatum ? " (" + dDE(r.wunschdatum) + ")" : ""}`,
-      rahmen(F, `Neue Anfrage: ${esc(r.art)}`, kontaktKunde + anfrageTabelle(r, fotos) + `<p style="font-size:13px;color:#55705f">Mit „Antworten" schreibst du direkt an den Kunden.</p>`,
-        { text: "Im Admin-Bereich öffnen", url: SITE + "#admin-anfragen" }),
+    let auto: { angebot?: Rec; grund?: string } = {};
+    try { auto = await autoAngebot(F, r); } catch (e) { auto = { grund: "Fehler: " + (e as Error).message }; }
+    const autoInfo = auto.angebot
+      ? `<p style="background:#e9f6ee;border:1px solid #bfe2cc;border-radius:8px;padding:10px 12px"><b>✅ Automatisches Angebot ${esc(auto.angebot.nummer)} über ${eur(auto.angebot.brutto)}</b> wurde an den Kunden gesendet.<br>` +
+        `<span style="font-size:13px;color:#55705f">Strecke ca. ${esc(auto.angebot.km_strecke)} km${auto.angebot.km_anfahrt != null ? `, Anfahrt ca. ${esc(auto.angebot.km_anfahrt)} km` : ""}${auto.angebot.rabatt ? `, ${esc(auto.angebot.rabatt.name)} ${esc(auto.angebot.rabatt.prozent)} %` : ""}. Bitte kurz prüfen – im Admin-Bereich kannst du es ändern.</span></p>` + positionen(auto.angebot)
+      : `<p style="background:#fff6e5;border:1px solid #f0d49a;border-radius:8px;padding:10px 12px"><b>⚠️ Kein automatisches Angebot:</b> ${esc(auto.grund || "unbekannt")}.<br><span style="font-size:13px">Bitte das Angebot im Admin-Bereich selbst erstellen.</span></p>`;
+    await sende(await admins(), `Neue Anfrage: ${r.art} – ${k?.name ?? "Kunde"}${r.wunschdatum ? " (" + dDE(r.wunschdatum) + ")" : ""}${auto.angebot ? " – Angebot " + eur(auto.angebot.brutto) + " gesendet" : ""}`,
+      rahmen(F, `Neue Anfrage: ${esc(r.art)}`, autoInfo + kontaktKunde + anfrageTabelle(r, fotos, F) + `<p style="font-size:13px;color:#55705f">Mit „Antworten" schreibst du direkt an den Kunden.</p>`,
+        { text: "Im Admin-Bereich öffnen", url: SITE + (auto.angebot ? "#admin-angebote" : "#admin-anfragen") }),
       k?.email ? { email: k.email, name: k.name } : undefined);
+    if (auto.angebot) return; // Kunde bekommt direkt die Angebotsmail
     await sende(kundeMail, `Ihre Anfrage bei ${F.Firmenname || "STL"} ist eingegangen`,
       rahmen(F, "Vielen Dank für Ihre Anfrage!", anrede(k) +
         `<p>wir haben Ihre Anfrage erhalten und melden uns schnellstmöglich mit einem Angebot. Das Angebot finden Sie dann auch in Ihrem Kundenbereich.</p>` +
-        anfrageTabelle(r) + gruss(F), { text: "Zum Kundenbereich", url: SITE + "#konto" }));
+        anfrageTabelle(r, [], F) + gruss(F), { text: "Zum Kundenbereich", url: SITE + "#konto" }));
     return;
   }
 
@@ -166,7 +378,8 @@ ${zeile("Kunde", `<b>${esc(k.name)}</b>`)}${zeile("Telefon", k.telefon ? `<a hre
     await sende(kundeMail, `Ihr Angebot ${r.nummer} von ${F.Firmenname || "STL"}`,
       rahmen(F, `Ihr Angebot ${esc(r.nummer)}`, anrede(k) +
         `<p>vielen Dank für Ihre Anfrage. Gerne unterbreiten wir Ihnen folgendes Angebot${r.gueltig_bis ? `, gültig bis <b>${dDE(r.gueltig_bis)}</b>` : ""}:</p>` +
-        positionen(r) + `<p>Sie können das Angebot bequem in Ihrem Kundenbereich ansehen und mit einem Klick annehmen.</p>` + gruss(F),
+        positionen(r) + (r.notizen ? `<p style="font-size:13px;color:#55705f">${esc(r.notizen)}</p>` : "") +
+        `<p>Sie können das Angebot bequem in Ihrem Kundenbereich ansehen und mit einem Klick annehmen.</p>` + gruss(F),
         { text: "Angebot ansehen & annehmen", url: SITE + "#konto-angebote" }));
     return;
   }
