@@ -247,10 +247,17 @@ body.busy{cursor:progress}
 .ks:disabled{background:#f6f6f6;color:#aaa;border-color:#e5e5e5;cursor:not-allowed;text-decoration:line-through}
 .ks small{font-weight:400;text-decoration:none}
 .kal-wahl{margin-top:8px;background:#e9f6ee;border-radius:8px;padding:8px 10px}
-.akal .kt{min-height:58px;font-size:13px;padding:6px 2px;cursor:pointer}
-.akal .kt small{font-size:10px;font-weight:500;margin-top:2px}
-.akal .kt.zu{background:#eceff2;color:#6b7782}
-.akal .kt.extra{background:#fff4d6;color:#7a5b00}
+.jahr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:10px}
+.monat{border:1px solid var(--line);border-radius:10px;padding:8px}
+.monat-titel{font-weight:700;text-align:center;margin-bottom:4px;color:var(--pri)}
+.monat .kt{min-height:30px;padding:4px 0;font-size:13px;cursor:pointer}
+.monat .kt.zu{background:#f1f3f5;color:#6b7782}
+.monat .kt:disabled{opacity:.45;cursor:default}
+.kt.frei.hat{box-shadow:inset 0 -4px 0 #e8590c}
+.ak-legende{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.ak-legende .kt{display:inline-block;width:14px;min-height:14px;padding:0;border-radius:4px}
+.ks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+.ks-grid .ks{margin:0}
 .fz-wahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px}
 label.fz{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff;font-weight:400}
 label.fz input{margin:0;width:auto;flex:none;box-shadow:none}
@@ -508,20 +515,20 @@ function berechneAngebot(Pin, a, ctx) {
 /* </preislogik> */
 const PREISE = () => preiseMitStandard(FIRMA.Preise);
 /* ---------- Terminkalender ---------- */
-const KALENDER_STANDARD = { wochentage:{'1':['08:00','18:00'],'2':['08:00','18:00'],'3':['08:00','18:00'],'4':['08:00','18:00'],'5':['08:00','18:00'],'6':['09:00','15:00'],'0':null},
-  ausnahmen:{}, raster:60, puffer:30, vorlauf:1, wochen:8 };
+const KALENDER_STANDARD = { freieTage:[], raster:60, puffer:30, vorlauf:1 };
 const WOTAG = ['So','Mo','Di','Mi','Do','Fr','Sa'], WOTAG_LANG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 function KAL(){
   const k=FIRMA.Kalender||{}, s=KALENDER_STANDARD;
-  return {...s, ...k, wochentage:{...s.wochentage, ...(k.wochentage||{})}, ausnahmen:{...(k.ausnahmen||{})}};
+  return {...s, ...k, freieTage:Array.isArray(k.freieTage)?[...k.freieTage]:[]};
 }
 const kMin = t => { const m=/^(\d\d):(\d\d)$/.exec(t||''); return m ? Number(m[1])*60+Number(m[2]) : null; };
 const kHHMM = n => String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const kWotag = iso => new Date(iso+'T12:00:00Z').getUTCDay();
-function kArbeitszeit(iso,K=KAL()){ const z = iso in K.ausnahmen ? K.ausnahmen[iso] : K.wochentage[String(kWotag(iso))]; return Array.isArray(z) && kMin(z[0])!=null && kMin(z[1])>kMin(z[0]) ? z : null; }
+/* Aiman markiert freie Tage – an diesen Tagen ist rund um die Uhr buchbar */
+function kArbeitszeit(iso,K=KAL()){ return K.freieTage.includes(iso) ? ['00:00','24:00'] : null; }
 function kDauer(umfangKey){ const u=PREISE().umfang.find(x => x.key===umfangKey), K=KAL(), r=Number(K.raster)||60; return Math.ceil(((Number(u&&u.std)||2)+0.5)*60/r)*r; }
-function kGrenzen(K=KAL()){ const t=todayISO(); return {ab:addDays(t,Number(K.vorlauf)||0), bis:addDays(t,(Number(K.wochen)||8)*7)}; }
+function kGrenzen(K=KAL()){ const t=todayISO(); return {ab:addDays(t,Number(K.vorlauf)||0), bis:addDays(t,400)}; }
 /* Slots eines Tages: [{zeit, frei}] */
 function kSlots(iso,dauer,belegt,K=KAL()){
   const z=kArbeitszeit(iso,K), g=kGrenzen(K); if (!z || iso<g.ab || iso>g.bis) return [];
@@ -558,7 +565,7 @@ async function kKundeMonat(ym){
 function kKundeZeichnen(laedt){
   const box=$('#kal'); if (!box) return;
   const dauer=kDauer($('#q-umfang')?.value), K=KAL(), g=kGrenzen(K), ym=KS.monat;
-  const [y,m]=ym.split('-').map(Number), minYm=g.ab.slice(0,7), maxYm=g.bis.slice(0,7);
+  const [y,m]=ym.split('-').map(Number), minYm=g.ab.slice(0,7), maxYm=([...K.freieTage].sort().pop()||g.ab).slice(0,7);
   if (KS.tag && KS.zeit){ const sl=kSlots(KS.tag,dauer,KS.belegt,K).find(x => x.zeit===KS.zeit); if (!sl || !sl.frei) KS.zeit=''; }
   const zellen=kMonatsTage(ym).map(iso => {
     if (!iso) return '<span></span>';
@@ -569,9 +576,10 @@ function kKundeZeichnen(laedt){
   box.innerHTML=`<div class="kal"><div class="kal-kopf"><button type="button" class="btn sm" ${ym<=minYm?'disabled':''} onclick="kKundeMonat('${kMonatPlus(ym,-1)}')">‹</button><b>${MONATE[m-1]} ${y}</b><button type="button" class="btn sm" ${ym>=maxYm?'disabled':''} onclick="kKundeMonat('${kMonatPlus(ym,1)}')">›</button></div>
     <div class="kal-grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<span class="kw">${d}</span>`).join('')}${zellen}</div>
     <div class="kal-legende"><span class="kt frei"></span> frei <span class="kt voll"></span> ausgebucht <span class="kt zu"></span> nicht verfügbar${laedt?' · lädt …':''}</div>
+    ${!KAL().freieTage.some(d => d>=kGrenzen().ab)?'<div class="callout info" style="margin-top:8px">Zurzeit sind keine Termine freigegeben. Bitte rufen Sie uns an oder schreiben Sie uns.</div>':''}
     ${KS.fehler?`<div class="hint" style="color:#b42318">${esc(KS.fehler)}</div>`:''}
     ${KS.tag?`<div class="kal-slots"><div style="margin-bottom:6px"><b>${WOTAG_LANG[kWotag(KS.tag)]}, ${dDE(KS.tag)}</b> – Uhrzeit wählen (Dauer ca. ${Math.round(dauer/30)/2} Std.):</div>
-      ${slots.map(x => `<button type="button" class="ks${x.zeit===KS.zeit?' gew':''}" ${x.frei?`onclick="kKundeZeit('${x.zeit}')"`:'disabled title="Bereits gebucht"'}>${x.zeit}${x.frei?'':' <small>gebucht</small>'}</button>`).join('')}</div>`:'<div class="hint" style="margin-top:8px">Bitte einen grünen Tag wählen.</div>'}
+      <div class="ks-grid">${slots.map(x => `<button type="button" class="ks${x.zeit===KS.zeit?' gew':''}" ${x.frei?`onclick="kKundeZeit('${x.zeit}')"`:'disabled title="Bereits gebucht"'}>${x.zeit}${x.frei?'':' <small>gebucht</small>'}</button>`).join('')}</div></div>`:'<div class="hint" style="margin-top:8px">Bitte einen grünen Tag wählen.</div>'}
     ${KS.tag&&KS.zeit?`<div class="kal-wahl">✓ Ihr Wunschtermin: <b>${WOTAG_LANG[kWotag(KS.tag)]}, ${dDE(KS.tag)} um ${KS.zeit} Uhr</b></div>`:''}</div>`;
   $('#q-datum').value=KS.tag||''; $('#q-zeit').value=KS.zeit||'';
 }
@@ -1251,7 +1259,8 @@ function richtpreisAnzeigen(){
 }
 ROUTES.anfrage.after = () => {
   GEO.stand=null; KS.tag=''; KS.zeit=''; KS.belegt={};
-  kKundeMonat(kGrenzen().ab.slice(0,7));
+  const ersterFrei=KAL().freieTage.filter(d => d>=kGrenzen().ab).sort()[0];
+  kKundeMonat((ersterFrei||kGrenzen().ab).slice(0,7));
   $('#q-umfang').addEventListener('change',() => kKundeZeichnen());
   $('#f-anfrage').addEventListener('input',richtpreisAnzeigen); $('#f-anfrage').addEventListener('change',richtpreisAnzeigen);
   ['#q-von','#q-nach'].forEach(id => { $(id).addEventListener('input',() => { clearTimeout(GEO.timer); GEO.timer=setTimeout(entfernungBerechnen,900); }); $(id).addEventListener('change',entfernungBerechnen); });
@@ -1742,78 +1751,57 @@ async function logoEntfernen(){
   catch(e){ toast(e.message,true); }
   finally { busy(false); }
 }
-/* ---------- Admin: Kalender / Verfügbarkeit ---------- */
-const AK={monat:null, belegt:{}};
+/* ---------- Admin: Jahreskalender (freie Tage) ---------- */
+const AK={start:null, timer:null};
 function adminKalender(){
-  const K=KAL(); if (!AK.monat) AK.monat=todayISO().slice(0,7);
-  const zeile=w => { const z=K.wochentage[String(w)]; return `<tr><td><label class="chk" style="margin:0"><input type="checkbox" id="kw_on_${w}" ${z?'checked':''}><span>${WOTAG_LANG[w]}</span></label></td>
-    <td><input type="time" id="kw_von_${w}" value="${esc(z?z[0]:'08:00')}" step="1800"></td><td><input type="time" id="kw_bis_${w}" value="${esc(z?z[1]:'18:00')}" step="1800"></td></tr>`; };
-  return `<div class="card"><h3>Wann kann gefahren werden?</h3><p class="hint" style="margin-top:-6px">Kunden sehen im Anfrageformular nur Uhrzeiten innerhalb dieser Zeiten. Bereits gebuchte Zeiten werden automatisch gesperrt.</p>
-    <div class="table-wrap"><table><thead><tr><th>Tag</th><th>von</th><th>bis</th></tr></thead><tbody>${[1,2,3,4,5,6,0].map(zeile).join('')}</tbody></table></div>
-    <div class="form-grid" style="margin-top:12px">
-      <label class="f">Termine im Abstand von<select id="k_raster">${[30,60,120].map(v => `<option value="${v}" ${Number(K.raster)===v?'selected':''}>${v===30?'30 Minuten':v/60+' Std.'}</option>`).join('')}</select></label>
-      <label class="f">Pause zwischen zwei Aufträgen (Min.)<input type="number" id="k_puffer" step="15" value="${esc(K.puffer)}"></label>
-      <label class="f">Frühestens buchbar ab (Tage ab heute)<input type="number" id="k_vorlauf" min="0" value="${esc(K.vorlauf)}"></label>
-      <label class="f">Buchbar für die nächsten (Wochen)<input type="number" id="k_wochen" min="1" max="52" value="${esc(K.wochen)}"></label></div>
-    <div class="form-foot"><button class="btn pri" onclick="kWochenplanSpeichern()">Wochenplan speichern</button></div></div>
-  <div class="card"><h3>Kalender</h3><p class="hint" style="margin-top:-6px">Auf einen Tag tippen, um ihn zu sperren (z. B. Urlaub) oder andere Zeiten einzutragen. Gelb = besondere Zeiten, grau = nicht verfügbar, rot = voll.</p>
-    <div id="akal"><div class="hint">Lade …</div></div></div>`;
+  const K=KAL(); if (!AK.start) AK.start=todayISO().slice(0,7);
+  const monate=Array.from({length:12},(_,i) => kMonatPlus(AK.start,i)), ende=monate[11];
+  const kurz=ym => MONATE[Number(ym.slice(5))-1].slice(0,3)+' '+ym.slice(0,4);
+  const t=todayISO(), kommend=DB.anfragen.filter(x => x.wunschdatum>=t && ['Neu','In Bearbeitung','Angebot gesendet','Bestätigt'].includes(x.status))
+    .sort((p,q) => (p.wunschdatum+(p.wunschzeit||'')).localeCompare(q.wunschdatum+(q.wunschzeit||''))).slice(0,15);
+  const anzahl=K.freieTage.filter(d => d>=t).length;
+  return `<div class="card"><div class="toolbar" style="margin-bottom:6px"><h3 style="margin:0">Freie Tage für Aiman</h3><span class="grow"></span>
+      <button class="btn sm" ${AK.start<=todayISO().slice(0,7)?'disabled':''} onclick="akJahr(-1)">‹</button><b style="padding:0 8px">${kurz(AK.start)} – ${kurz(ende)}</b><button class="btn sm" onclick="akJahr(1)">›</button></div>
+    <p class="hint" style="margin-top:0">Tippe auf einen Tag, an dem Aiman fahren kann – er wird <b style="color:#1b5e34">grün</b>. Nochmal tippen entfernt ihn. Kunden können nur grüne Tage buchen, die Uhrzeit wählen sie selbst (rund um die Uhr). Wird automatisch gespeichert. <span id="ak-info">${anzahl} freie Tage ab heute.</span></p>
+    <div class="ak-legende"><span class="kt frei"></span> frei <span class="kt zu"></span> nicht verfügbar <span class="kt frei hat"></span> frei mit Termin</div>
+    <div class="jahr">${monate.map(ym => akMonatHTML(ym,K)).join('')}</div></div>
+  <div class="card"><h3>Kommende Termine</h3>${kommend.length?`<div class="table-wrap"><table><thead><tr><th>Termin</th><th>Kunde</th><th>Art</th><th>Status</th></tr></thead><tbody>${kommend.map(x => `<tr><td><b>${terminText(x)}</b></td><td>${esc(kundeName(x.kunde_id))}</td><td>${esc(x.art)}<div class="hint">${esc(x.von_adresse)} → ${esc(x.nach_adresse)}</div></td><td>${badge(x.status)}</td></tr>`).join('')}</tbody></table></div>`:empty('Noch keine Termine gebucht.')}</div>
+  <div class="card"><h3>Buchungsregeln</h3><div class="form-grid">
+    <label class="f">Pause zwischen zwei Aufträgen (Min.)<input type="number" id="k_puffer" step="15" min="0" value="${esc(K.puffer)}"></label>
+    <label class="f">Frühestens buchbar ab (Tage ab heute)<input type="number" id="k_vorlauf" min="0" value="${esc(K.vorlauf)}"></label></div>
+    <div class="form-foot"><button class="btn pri" onclick="akRegelnSpeichern()">Speichern</button></div></div>`;
 }
-ROUTES['admin-kalender'].after = () => akLaden(AK.monat);
-async function akLaden(ym){
-  AK.monat=ym;
-  try { AK.belegt=await kBelegtLaden(ym); } catch(e){ AK.belegt={}; toast('Belegte Termine konnten nicht geladen werden: '+e.message,true); }
-  akZeichnen();
-}
-function akBuchungen(iso){
-  const a=DB.anfragen.filter(x => x.wunschdatum===iso && ['Neu','In Bearbeitung','Angebot gesendet','Bestätigt'].includes(x.status)).sort((p,q) => String(p.wunschzeit).localeCompare(String(q.wunschzeit)));
-  const t=DB.auftraege.filter(x => x.datum===iso && ['Anfrage','Geplant'].includes(x.status) && !a.some(y => same(y.id,x.anfrage_id)));
-  return {a,t};
-}
-function akZeichnen(){
-  const box=$('#akal'); if (!box) return;
-  const K=KAL(), ym=AK.monat, [y,m]=ym.split('-').map(Number), t=todayISO();
-  const zellen=kMonatsTage(ym).map(iso => {
+function akMonatHTML(ym,K){
+  const t=todayISO(), m=Number(ym.slice(5));
+  const tage=kMonatsTage(ym).map(iso => {
     if (!iso) return '<span></span>';
-    const z=kArbeitszeit(iso,K), extra=iso in K.ausnahmen, {a,t:au}=akBuchungen(iso), n=a.length+au.length;
-    const st=!z?'zu':kTagStatus(iso,kDauer('moebel_klein'),AK.belegt,{...K,vorlauf:-9999,wochen:9999})==='voll'?'voll':extra?'extra':'frei';
-    return `<button type="button" class="kt ${st}${iso===t?' gew':''}" onclick="akTag('${iso}')">${Number(iso.slice(8))}<small>${z?z[0]+'–'+z[1]:'geschlossen'}</small>${n?`<small><b>${n} Termin${n>1?'e':''}</b></small>`:''}</button>`;
+    const frei=K.freieTage.includes(iso), vorbei=iso<t, n=DB.anfragen.filter(x => x.wunschdatum===iso && ['Neu','In Bearbeitung','Angebot gesendet','Bestätigt'].includes(x.status)).length;
+    return `<button type="button" id="ak_${iso}" class="kt ${frei?'frei':'zu'}${n?' hat':''}${iso===t?' gew':''}" ${vorbei?'disabled':`onclick="akToggle('${iso}')"`} title="${n?n+' Termin(e)':''}">${Number(iso.slice(8))}</button>`;
   }).join('');
-  box.innerHTML=`<div class="kal akal" style="max-width:none"><div class="kal-kopf"><button type="button" class="btn sm" onclick="akLaden('${kMonatPlus(ym,-1)}')">‹</button><b>${MONATE[m-1]} ${y}</b><button type="button" class="btn sm" onclick="akLaden('${kMonatPlus(ym,1)}')">›</button></div>
-    <div class="kal-grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<span class="kw">${d}</span>`).join('')}${zellen}</div></div>`;
+  return `<div class="monat"><div class="monat-titel">${MONATE[m-1]} ${ym.slice(0,4)}</div><div class="kal-grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<span class="kw">${d}</span>`).join('')}${tage}</div></div>`;
 }
-function akTag(iso){
-  const K=KAL(), aus=K.ausnahmen[iso], plan=K.wochentage[String(kWotag(iso))], {a,t}=akBuchungen(iso);
-  const modus=!(iso in K.ausnahmen)?'normal':aus?'zeit':'gesperrt', z=aus||plan||['08:00','18:00'];
-  const liste=[...a.map(x => `<li><b>${esc(x.wunschzeit||'ohne Uhrzeit')}</b> – ${esc(x.art)}, ${esc(kundeName(x.kunde_id))} ${badge(x.status)}<div class="hint">${esc(x.von_adresse)} → ${esc(x.nach_adresse)}</div></li>`), ...t.map(x => `<li><b>ganzer Tag</b> – Auftrag: ${esc(x.titel)} ${badge(x.status)}</li>`)].join('');
-  showModal(`${WOTAG_LANG[kWotag(iso)]}, ${dDE(iso)}`,`
-    <h4 style="margin:0 0 6px">Termine an diesem Tag</h4>${liste?`<ul style="padding-left:18px;margin:0 0 14px">${liste}</ul>`:'<p class="hint">Noch keine Termine.</p>'}
-    <h4 style="margin:0 0 6px">Verfügbarkeit</h4>
-    <label class="chk"><input type="radio" name="akm" value="normal" ${modus==='normal'?'checked':''}><span>Normal laut Wochenplan (${plan?esc(plan[0]+'–'+plan[1]+' Uhr'):'nicht verfügbar'})</span></label>
-    <label class="chk"><input type="radio" name="akm" value="gesperrt" ${modus==='gesperrt'?'checked':''}><span>Ganzer Tag gesperrt / nicht verfügbar</span></label>
-    <label class="chk"><input type="radio" name="akm" value="zeit" ${modus==='zeit'?'checked':''}><span>Andere Zeiten an diesem Tag:</span></label>
-    <div class="form-grid" style="margin-left:26px"><label class="f">von<input type="time" id="akz_von" value="${esc(z[0])}" step="1800"></label><label class="f">bis<input type="time" id="akz_bis" value="${esc(z[1])}" step="1800"></label></div>
-    <div class="form-foot"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn pri" onclick="akTagSpeichern('${iso}')">Speichern</button></div>`);
+function akJahr(d){ AK.start=kMonatPlus(AK.start,12*d); if (AK.start<todayISO().slice(0,7)) AK.start=todayISO().slice(0,7); rerender(); }
+function akToggle(iso){
+  const K=KAL(), i=K.freieTage.indexOf(iso);
+  if (i>=0){
+    const n=DB.anfragen.filter(x => x.wunschdatum===iso && ['Neu','In Bearbeitung','Angebot gesendet','Bestätigt'].includes(x.status)).length;
+    if (n && !confirm(`Am ${dDE(iso)} gibt es schon ${n} Termin(e). Tag trotzdem sperren? (Die Termine bleiben bestehen.)`)) return;
+    K.freieTage.splice(i,1);
+  } else K.freieTage.push(iso);
+  const t=addDays(todayISO(),-1); K.freieTage=K.freieTage.filter(d => d>=t).sort();
+  FIRMA={...FIRMA, Kalender:K};
+  const el=$('#ak_'+iso); if (el){ el.classList.toggle('frei',K.freieTage.includes(iso)); el.classList.toggle('zu',!K.freieTage.includes(iso)); }
+  const info=$('#ak-info'); if (info) info.textContent=K.freieTage.filter(d => d>=todayISO()).length+' freie Tage ab heute – wird gespeichert …';
+  clearTimeout(AK.timer);
+  AK.timer=setTimeout(async () => {
+    const obj={...FIRMA}; if (obj.Logo===STL_LOGO) delete obj.Logo;
+    try { await backend.saveFirma(obj); const i2=$('#ak-info'); if (i2) i2.textContent=KAL().freieTage.filter(d => d>=todayISO()).length+' freie Tage ab heute – gespeichert ✓'; }
+    catch(e){ toast('Speichern fehlgeschlagen: '+e.message,true); }
+  },700);
 }
-async function akTagSpeichern(iso){
-  const K=KAL(), modus=($('input[name="akm"]:checked')||{}).value||'normal', aus={...K.ausnahmen};
-  if (modus==='normal') delete aus[iso];
-  else if (modus==='gesperrt') aus[iso]=null;
-  else { const v=$('#akz_von').value, b=$('#akz_bis').value; if (!(kMin(b)>kMin(v))) return toast('„bis“ muss nach „von“ liegen.',true); aus[iso]=[v,b]; }
-  const t=todayISO(); Object.keys(aus).forEach(d => { if (d<addDays(t,-7)) delete aus[d]; });
-  closeModal();
-  await firmaSpeichern({...FIRMA, Kalender:{...K, ausnahmen:aus}},'Tag gespeichert.');
-}
-async function kWochenplanSpeichern(){
-  const K=KAL(), wt={};
-  for (const w of [0,1,2,3,4,5,6]){
-    if (!$('#kw_on_'+w).checked){ wt[w]=null; continue; }
-    const v=$('#kw_von_'+w).value, b=$('#kw_bis_'+w).value;
-    if (!(kMin(b)>kMin(v))) return toast(`${WOTAG_LANG[w]}: „bis“ muss nach „von“ liegen.`,true);
-    wt[w]=[v,b];
-  }
-  await firmaSpeichern({...FIRMA, Kalender:{...K, wochentage:wt, raster:Number($('#k_raster').value)||60, puffer:Math.max(0,Number($('#k_puffer').value)||0),
-    vorlauf:Math.max(0,Number($('#k_vorlauf').value)||0), wochen:Math.min(52,Math.max(1,Number($('#k_wochen').value)||8))}},'Wochenplan gespeichert.');
+async function akRegelnSpeichern(){
+  const K=KAL();
+  await firmaSpeichern({...FIRMA, Kalender:{...K, puffer:Math.max(0,Number($('#k_puffer').value)||0), vorlauf:Math.max(0,Number($('#k_vorlauf').value)||0)}},'Gespeichert.');
 }
 function preiseEinstellungenHTML(){
   const P=PREISE(), n=(k,l,step='1') => `<label class="f">${esc(l)}<input id="p_${k}" type="number" step="${step}" value="${esc(P[k])}"></label>`;

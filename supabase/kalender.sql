@@ -46,6 +46,12 @@ begin
     new.status   := 'Neu';
     new.admin_notiz := '';
     if coalesce(new.wunschzeit, '') ~ '^\d\d:\d\d$' and new.wunschdatum is not null then
+      -- nur Tage, die der Admin als frei markiert hat
+      if exists (select 1 from public.einstellungen e
+                 where e.schluessel = 'firma' and jsonb_typeof(e.wert->'Kalender'->'freieTage') = 'array'
+                   and not (e.wert->'Kalender'->'freieTage') ? new.wunschdatum::text) then
+        raise exception 'An diesem Tag sind wir leider nicht verfügbar. Bitte wählen Sie einen grünen Tag im Kalender.';
+      end if;
       new.dauer_min := least(greatest(coalesce(new.dauer_min, 0), 60), 600);
       if exists (select 1 from public.belegte_termine(new.wunschdatum, new.wunschdatum) b
                  where b.ganztag
