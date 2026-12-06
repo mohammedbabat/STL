@@ -37,8 +37,14 @@ revoke all on function public.belegte_termine(date, date) from public;
 grant execute on function public.belegte_termine(date, date) to anon, authenticated, service_role;
 
 -- Kunde: Felder vorbelegen und Doppelbuchung verhindern
+create or replace function public.stl_minuten(t text)
+returns integer language sql immutable as $$
+  select split_part(t, ':', 1)::int * 60 + split_part(t, ':', 2)::int;
+$$;
+
 create or replace function public.anfrage_vorbelegen()
 returns trigger language plpgsql security definer set search_path = public as $$
+declare v_tag jsonb; v_von int; v_bis int; v_start int;
 begin
   if not public.is_admin() then
     new.user_id  := auth.uid();
@@ -46,11 +52,19 @@ begin
     new.status   := 'Neu';
     new.admin_notiz := '';
     if coalesce(new.wunschzeit, '') ~ '^\d\d:\d\d$' and new.wunschdatum is not null then
-      -- nur Tage, die der Admin als frei markiert hat
-      if exists (select 1 from public.einstellungen e
-                 where e.schluessel = 'firma' and jsonb_typeof(e.wert->'Kalender'->'freieTage') = 'array'
-                   and not (e.wert->'Kalender'->'freieTage') ? new.wunschdatum::text) then
-        raise exception 'An diesem Tag sind wir leider nicht verfügbar. Bitte wählen Sie einen grünen Tag im Kalender.';
+      -- nur an freigegebenen Tagen und innerhalb der eingetragenen Uhrzeit
+      new.dauer_min := least(greatest(coalesce(new.dauer_min, 0), 60), 600);
+      select e.wert->'Kalender'->'tage'->(new.wunschdatum::text) into v_tag
+        from public.einstellungen e where e.schluessel = 'firma' and jsonb_typeof(e.wert->'Kalender'->'tage') = 'object';
+      if found then
+        if v_tag is null or jsonb_typeof(v_tag) <> 'array' then
+          raise exception 'An diesem Tag sind wir leider nicht verfügbar. Bitte wählen Sie einen grünen Tag im Kalender.';
+        end if;
+        v_von := public.stl_minuten(v_tag->>0); v_bis := public.stl_minuten(v_tag->>1);
+        v_start := public.stl_minuten(new.wunschzeit);
+        if v_start < v_von or v_start + new.dauer_min > v_bis then
+          raise exception 'Diese Uhrzeit liegt außerhalb unserer Zeiten an diesem Tag (% – % Uhr).', v_tag->>0, v_tag->>1;
+        end if;
       end if;
       new.dauer_min := least(greatest(coalesce(new.dauer_min, 0), 60), 600);
       if exists (select 1 from public.belegte_termine(new.wunschdatum, new.wunschdatum) b
