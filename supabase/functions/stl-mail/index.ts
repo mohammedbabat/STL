@@ -125,7 +125,7 @@ ${zeile("Art", esc(a.art))}
 ${um ? zeile("Umfang", esc(um.label)) : ""}
 ${fz ? zeile("Fahrzeug", esc(fz.label)) : ""}
 ${a.umfang ? zeile("Helfer", Number(a.helfer) ? esc(a.helfer) + " zusätzlich" : "keine (nur Fahrer)") : ""}
-${zeile("Wunschtermin", (a.wunschdatum ? esc(dDE(a.wunschdatum)) : "offen") + (a.flexibel ? " (flexibel)" : ""))}
+${zeile("Wunschtermin", (a.wunschdatum ? "<b>" + esc(dDE(a.wunschdatum)) + (a.wunschzeit ? ", " + esc(a.wunschzeit) + " Uhr" : "") + "</b>" : "offen") + (a.flexibel ? " (flexibel)" : ""))}
 ${zeile("Abholung", esc(a.von_adresse) + (v ? `<br><span style="color:#55705f">${esc(v)}</span>` : ""))}
 ${zeile("Lieferung", esc(a.nach_adresse) + (n ? `<br><span style="color:#55705f">${esc(n)}</span>` : ""))}
 ${zeile("Beschreibung", `<span style="white-space:pre-wrap">${esc(a.beschreibung || "–")}</span>`)}
@@ -156,7 +156,7 @@ const PREISE_STANDARD = {
   ],
   fahrzeug: [
     { key: "sprinter", label: "Sprinter (Kastenwagen)",                 aufpreis: 0 },
-    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 30 },
+    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 10 },
   ],
   helfer_max: 3,
   helfer_std: 25,        // € pro Helfer und Stunde
@@ -369,7 +369,8 @@ async function autoAngebot(F: Rec, a: Rec): Promise<{ angebot?: Rec; grund?: str
   const steuer = rund2(netto * satz / 100);
   let gueltig = plusTage(heute, Number(F.AngebotGueltig) || 14);
   if (a.wunschdatum && a.wunschdatum >= heute && a.wunschdatum < gueltig) gueltig = a.wunschdatum;
-  const notizen = "Dieses Angebot wurde automatisch auf Grundlage Ihrer Angaben berechnet (Entfernung laut Routenplaner). " +
+  const notizen = (a.wunschdatum ? `Ihr Wunschtermin: ${dDE(a.wunschdatum)}${a.wunschzeit ? " um " + a.wunschzeit + " Uhr" : ""} – er ist für Sie reserviert, solange das Angebot gültig ist. ` : "") +
+    "Dieses Angebot wurde automatisch auf Grundlage Ihrer Angaben berechnet (Entfernung laut Routenplaner). " +
     "Weicht der tatsächliche Umfang deutlich ab, stimmen wir den Preis vor dem Transport mit Ihnen ab.";
   for (let versuch = 0; versuch < 3; versuch++) {
     const nummer = await naechsteAngebotsNummer(F, heute);
@@ -411,7 +412,7 @@ ${zeile("Kunde", `<b>${esc(k.name)}</b>`)}${zeile("Telefon", k.telefon ? `<a hre
       ? `<p style="background:#e9f6ee;border:1px solid #bfe2cc;border-radius:8px;padding:10px 12px"><b>✅ Automatisches Angebot ${esc(auto.angebot.nummer)} über ${eur(auto.angebot.brutto)}</b> wurde an den Kunden gesendet.<br>` +
         `<span style="font-size:13px;color:#55705f">Strecke ca. ${esc(auto.angebot.km_strecke)} km${auto.angebot.km_anfahrt != null ? `, Anfahrt ca. ${esc(auto.angebot.km_anfahrt)} km` : ""}${auto.angebot.rabatt ? `, ${esc(auto.angebot.rabatt.name)} ${esc(auto.angebot.rabatt.prozent)} %` : ""}. Bitte kurz prüfen – im Admin-Bereich kannst du es ändern.</span></p>` + positionen(auto.angebot)
       : `<p style="background:#fff6e5;border:1px solid #f0d49a;border-radius:8px;padding:10px 12px"><b>⚠️ Kein automatisches Angebot:</b> ${esc(auto.grund || "unbekannt")}.<br><span style="font-size:13px">Bitte das Angebot im Admin-Bereich selbst erstellen.</span></p>`;
-    await sende(await admins(), `Neue Anfrage: ${r.art} – ${k?.name ?? "Kunde"}${r.wunschdatum ? " (" + dDE(r.wunschdatum) + ")" : ""}${auto.angebot ? " – Angebot " + eur(auto.angebot.brutto) + " gesendet" : ""}`,
+    await sende(await admins(), `Neue Anfrage: ${r.art} – ${k?.name ?? "Kunde"}${r.wunschdatum ? " (" + dDE(r.wunschdatum) + (r.wunschzeit ? " " + r.wunschzeit : "") + ")" : ""}${auto.angebot ? " – Angebot " + eur(auto.angebot.brutto) + " gesendet" : ""}`,
       rahmen(F, `Neue Anfrage: ${esc(r.art)}`, autoInfo + kontaktKunde + anfrageTabelle(r, fotos, F) + `<p style="font-size:13px;color:#55705f">Mit „Antworten" schreibst du direkt an den Kunden.</p>`,
         { text: "Im Admin-Bereich öffnen", url: SITE + (auto.angebot ? "#admin-angebote" : "#admin-anfragen") }),
       k?.email ? { email: k.email, name: k.name } : undefined);

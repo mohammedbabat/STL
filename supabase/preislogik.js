@@ -12,7 +12,7 @@ const PREISE_STANDARD = {
   ],
   fahrzeug: [
     { key: "sprinter", label: "Sprinter (Kastenwagen)",                 aufpreis: 0 },
-    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 30 },
+    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 10 },
   ],
   helfer_max: 3,
   helfer_std: 25,        // € pro Helfer und Stunde

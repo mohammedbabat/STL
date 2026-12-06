@@ -228,6 +228,29 @@ body.busy{cursor:progress}
 .doc table.doc-bank td{padding:1px 14px 1px 0;border:0;vertical-align:top}
 .doc table.doc-bank td:first-child{color:#444}
 #print-area{display:none}
+.kal{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;max-width:520px}
+.kal-kopf{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.kal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kal-grid .kw{font-size:12px;color:var(--muted);text-align:center;padding:2px 0}
+.kt{border:0;border-radius:8px;padding:8px 0;font:inherit;font-weight:600;text-align:center;line-height:1.1;min-height:38px}
+.kt small{display:block;font-size:9px;font-weight:600}
+.kt.frei{background:#dff2e6;color:#1b5e34;cursor:pointer}
+.kt.frei:hover{background:#c5e8d2}
+.kt.voll{background:#fde2e1;color:#a3271f}
+.kt.zu{background:#f1f3f5;color:#9aa4ae}
+.kt.gew{outline:3px solid var(--pri);outline-offset:-3px}
+.kal-legende{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.kal-legende .kt{display:inline-block;width:14px;min-height:14px;padding:0;border-radius:4px}
+.kal-slots{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.ks{border:1px solid #bfe2cc;background:#f1f8f3;color:#1b5e34;border-radius:8px;padding:7px 10px;margin:0 6px 6px 0;font:inherit;font-weight:600;cursor:pointer}
+.ks.gew{background:var(--pri);color:#fff;border-color:var(--pri)}
+.ks:disabled{background:#f6f6f6;color:#aaa;border-color:#e5e5e5;cursor:not-allowed;text-decoration:line-through}
+.ks small{font-weight:400;text-decoration:none}
+.kal-wahl{margin-top:8px;background:#e9f6ee;border-radius:8px;padding:8px 10px}
+.akal .kt{min-height:58px;font-size:13px;padding:6px 2px;cursor:pointer}
+.akal .kt small{font-size:10px;font-weight:500;margin-top:2px}
+.akal .kt.zu{background:#eceff2;color:#6b7782}
+.akal .kt.extra{background:#fff4d6;color:#7a5b00}
 .fz-wahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px}
 label.fz{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff;font-weight:400}
 label.fz input{margin:0;width:auto;flex:none;box-shadow:none}
@@ -341,7 +364,7 @@ const ETAGEN = ['','Erdgeschoss','Keller','1. OG','2. OG','3. OG','4. OG','5. OG
 
 const COLS = {
   kunden:    {name:'t',ansprechpartner:'t',strasse:'t',plz:'t',ort:'t',telefon:'t',email:'t',notizen:'t'},
-  anfragen:  {art:'t',wunschdatum:'d',flexibel:'b',von_adresse:'t',von_etage:'t',von_aufzug:'b',nach_adresse:'t',nach_etage:'t',nach_aufzug:'b',beschreibung:'t',fotos:'j',status:'t',admin_notiz:'t',kunde_id:'n',umfang:'t',helfer:'n',fahrzeug:'t',km_strecke:'n',km_anfahrt:'n',von_geo:'t',nach_geo:'t'},
+  anfragen:  {art:'t',wunschdatum:'d',flexibel:'b',von_adresse:'t',von_etage:'t',von_aufzug:'b',nach_adresse:'t',nach_etage:'t',nach_aufzug:'b',beschreibung:'t',fotos:'j',status:'t',admin_notiz:'t',kunde_id:'n',umfang:'t',helfer:'n',fahrzeug:'t',km_strecke:'n',km_anfahrt:'n',von_geo:'t',nach_geo:'t',wunschzeit:'t',dauer_min:'n'},
   auftraege: {datum:'d',titel:'t',kunde_id:'n',anfrage_id:'n',von:'t',nach:'t',km:'n',preis:'n',quelle:'t',status:'t',notizen:'t'},
   angebote:  {nummer:'t',kunde_id:'n',anfrage_id:'n',datum:'d',gueltig_bis:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',notizen:'t'},
   rechnungen:{nummer:'t',kunde_id:'n',datum:'d',leistungsdatum:'d',faellig:'d',status:'t',positionen:'j',steuersatz:'n',netto:'n',steuer:'n',brutto:'n',bezahlt_am:'d',angebot_id:'n',auftrag_id:'n',notizen:'t'},
@@ -376,7 +399,7 @@ const PREISE_STANDARD = {
   ],
   fahrzeug: [
     { key: "sprinter", label: "Sprinter (Kastenwagen)",                 aufpreis: 0 },
-    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 30 },
+    { key: "koffer",   label: "Koffer-Transporter mit Hebebühne",       aufpreis: 10 },
   ],
   helfer_max: 3,
   helfer_std: 25,        // € pro Helfer und Stunde
@@ -484,6 +507,76 @@ function berechneAngebot(Pin, a, ctx) {
 // ===== Ende Preislogik =====
 /* </preislogik> */
 const PREISE = () => preiseMitStandard(FIRMA.Preise);
+/* ---------- Terminkalender ---------- */
+const KALENDER_STANDARD = { wochentage:{'1':['08:00','18:00'],'2':['08:00','18:00'],'3':['08:00','18:00'],'4':['08:00','18:00'],'5':['08:00','18:00'],'6':['09:00','15:00'],'0':null},
+  ausnahmen:{}, raster:60, puffer:30, vorlauf:1, wochen:8 };
+const WOTAG = ['So','Mo','Di','Mi','Do','Fr','Sa'], WOTAG_LANG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function KAL(){
+  const k=FIRMA.Kalender||{}, s=KALENDER_STANDARD;
+  return {...s, ...k, wochentage:{...s.wochentage, ...(k.wochentage||{})}, ausnahmen:{...(k.ausnahmen||{})}};
+}
+const kMin = t => { const m=/^(\d\d):(\d\d)$/.exec(t||''); return m ? Number(m[1])*60+Number(m[2]) : null; };
+const kHHMM = n => String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const kWotag = iso => new Date(iso+'T12:00:00Z').getUTCDay();
+function kArbeitszeit(iso,K=KAL()){ const z = iso in K.ausnahmen ? K.ausnahmen[iso] : K.wochentage[String(kWotag(iso))]; return Array.isArray(z) && kMin(z[0])!=null && kMin(z[1])>kMin(z[0]) ? z : null; }
+function kDauer(umfangKey){ const u=PREISE().umfang.find(x => x.key===umfangKey), K=KAL(), r=Number(K.raster)||60; return Math.ceil(((Number(u&&u.std)||2)+0.5)*60/r)*r; }
+function kGrenzen(K=KAL()){ const t=todayISO(); return {ab:addDays(t,Number(K.vorlauf)||0), bis:addDays(t,(Number(K.wochen)||8)*7)}; }
+/* Slots eines Tages: [{zeit, frei}] */
+function kSlots(iso,dauer,belegt,K=KAL()){
+  const z=kArbeitszeit(iso,K), g=kGrenzen(K); if (!z || iso<g.ab || iso>g.bis) return [];
+  const r=Number(K.raster)||60, pu=Number(K.puffer)||0, b=(belegt[iso]||[]);
+  if (b.some(x => x.ganztag)) return [];
+  const out=[];
+  for (let t=kMin(z[0]); t+dauer<=kMin(z[1]); t+=r){
+    const frei=!b.some(x => t < kMin(x.bis)+pu && kMin(x.von) < t+dauer+pu);
+    out.push({zeit:kHHMM(t), frei});
+  }
+  return out;
+}
+function kTagStatus(iso,dauer,belegt,K=KAL()){
+  const g=kGrenzen(K); if (iso<g.ab || iso>g.bis || !kArbeitszeit(iso,K)) return 'zu';
+  if ((belegt[iso]||[]).some(x => x.ganztag)) return 'voll';
+  const sl=kSlots(iso,dauer,belegt,K); return sl.some(x => x.frei) ? 'frei' : 'voll';
+}
+function kMonatsTage(ym){ const [y,m]=ym.split('-').map(Number), erster=new Date(Date.UTC(y,m-1,1)), n=new Date(Date.UTC(y,m,0)).getUTCDate(), off=(erster.getUTCDay()+6)%7;
+  return [...Array(off).fill(null), ...Array.from({length:n},(_,i) => `${ym}-${String(i+1).padStart(2,'0')}`)]; }
+const kMonatPlus = (ym,d) => { const [y,m]=ym.split('-').map(Number), x=new Date(Date.UTC(y,m-1+d,1)); return x.toISOString().slice(0,7); };
+async function kBelegtLaden(ym){
+  const von=ym+'-01', bis=kMonatPlus(ym,1)+'-01';
+  const rows=await backend.rpcData('belegte_termine',{p_von:von,p_bis:bis});
+  const b={}; rows.forEach(x => (b[x.datum]=b[x.datum]||[]).push(x)); return b;
+}
+const terminText = a => a.wunschdatum ? dDE(a.wunschdatum)+(a.wunschzeit?', '+a.wunschzeit+' Uhr':'') : 'offen';
+/* Kunden-Kalender im Anfrageformular */
+const KS={monat:null, belegt:{}, tag:'', zeit:'', fehler:''};
+async function kKundeMonat(ym){
+  KS.monat=ym; KS.fehler=''; kKundeZeichnen(true);
+  try { KS.belegt={...KS.belegt, ...(await kBelegtLaden(ym))}; } catch(e){ KS.fehler='Belegte Termine konnten nicht geladen werden.'; }
+  kKundeZeichnen();
+}
+function kKundeZeichnen(laedt){
+  const box=$('#kal'); if (!box) return;
+  const dauer=kDauer($('#q-umfang')?.value), K=KAL(), g=kGrenzen(K), ym=KS.monat;
+  const [y,m]=ym.split('-').map(Number), minYm=g.ab.slice(0,7), maxYm=g.bis.slice(0,7);
+  if (KS.tag && KS.zeit){ const sl=kSlots(KS.tag,dauer,KS.belegt,K).find(x => x.zeit===KS.zeit); if (!sl || !sl.frei) KS.zeit=''; }
+  const zellen=kMonatsTage(ym).map(iso => {
+    if (!iso) return '<span></span>';
+    const st=kTagStatus(iso,dauer,KS.belegt,K), tit=st==='frei'?'Freie Termine':st==='voll'?'Ausgebucht':'Nicht verfügbar';
+    return `<button type="button" class="kt ${st}${iso===KS.tag?' gew':''}" ${st==='frei'?`onclick="kKundeTag('${iso}')"`:'disabled'} title="${tit}">${Number(iso.slice(8))}${st==='voll'?'<small>voll</small>':''}</button>`;
+  }).join('');
+  const slots=KS.tag ? kSlots(KS.tag,dauer,KS.belegt,K) : [];
+  box.innerHTML=`<div class="kal"><div class="kal-kopf"><button type="button" class="btn sm" ${ym<=minYm?'disabled':''} onclick="kKundeMonat('${kMonatPlus(ym,-1)}')">‹</button><b>${MONATE[m-1]} ${y}</b><button type="button" class="btn sm" ${ym>=maxYm?'disabled':''} onclick="kKundeMonat('${kMonatPlus(ym,1)}')">›</button></div>
+    <div class="kal-grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<span class="kw">${d}</span>`).join('')}${zellen}</div>
+    <div class="kal-legende"><span class="kt frei"></span> frei <span class="kt voll"></span> ausgebucht <span class="kt zu"></span> nicht verfügbar${laedt?' · lädt …':''}</div>
+    ${KS.fehler?`<div class="hint" style="color:#b42318">${esc(KS.fehler)}</div>`:''}
+    ${KS.tag?`<div class="kal-slots"><div style="margin-bottom:6px"><b>${WOTAG_LANG[kWotag(KS.tag)]}, ${dDE(KS.tag)}</b> – Uhrzeit wählen (Dauer ca. ${Math.round(dauer/30)/2} Std.):</div>
+      ${slots.map(x => `<button type="button" class="ks${x.zeit===KS.zeit?' gew':''}" ${x.frei?`onclick="kKundeZeit('${x.zeit}')"`:'disabled title="Bereits gebucht"'}>${x.zeit}${x.frei?'':' <small>gebucht</small>'}</button>`).join('')}</div>`:'<div class="hint" style="margin-top:8px">Bitte einen grünen Tag wählen.</div>'}
+    ${KS.tag&&KS.zeit?`<div class="kal-wahl">✓ Ihr Wunschtermin: <b>${WOTAG_LANG[kWotag(KS.tag)]}, ${dDE(KS.tag)} um ${KS.zeit} Uhr</b></div>`:''}</div>`;
+  $('#q-datum').value=KS.tag||''; $('#q-zeit').value=KS.zeit||'';
+}
+function kKundeTag(iso){ KS.tag=iso; KS.zeit=''; kKundeZeichnen(); richtpreisAnzeigen(); }
+function kKundeZeit(z){ KS.zeit=z; kKundeZeichnen(); richtpreisAnzeigen(); }
 const FZ_ICON = {
   sprinter:`<svg viewBox="0 0 64 36" width="64" height="36" aria-hidden="true"><path d="M3 9a5 5 0 0 1 5-5h32c3 0 5 1 7 3l8 9c1 1 2 3 2 5v7H3z" fill="#2e8b57"/><path d="M41 8h3l7 8h-10z" fill="#d9efe2"/><rect x="8" y="9" width="10" height="6" rx="1" fill="#d9efe2"/><rect x="21" y="9" width="10" height="6" rx="1" fill="#d9efe2"/><circle cx="14" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/><circle cx="47" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/></svg>`,
   koffer:`<svg viewBox="0 0 64 36" width="64" height="36" aria-hidden="true"><rect x="8" y="2" width="34" height="24" rx="2" fill="#2e8b57"/><path d="M42 10h8c2 0 3 1 4 2l5 6c1 1 1 2 1 3v5H42z" fill="#2e8b57"/><path d="M45 12h5l5 6h-10z" fill="#d9efe2"/><rect x="1" y="24" width="8" height="2.5" fill="#1b5e34"/><path d="M8 26V14" stroke="#1b5e34" stroke-width="2"/><circle cx="17" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/><circle cx="50" cy="29" r="5" fill="#1b5e34" stroke="#fff" stroke-width="2"/></svg>`
@@ -601,6 +694,7 @@ class SupaBackend {
   async update(t,id,obj){ const {data,error}=await this.sb.from(t).update(clean(t,obj)).eq('id',id).select().single(); if (error) throw new Error(error.message); return data; }
   async remove(t,id){ const {error}=await this.sb.from(t).delete().eq('id',id); if (error) throw new Error(error.message); }
   async rpc(name,args){ const {error}=await this.sb.rpc(name,args); if (error) throw new Error(error.message); }
+  async rpcData(name,args){ const {data,error}=await this.sb.rpc(name,args); if (error) throw new Error(error.message); return data||[]; }
   async uploadFoto(blob){
     const {data:{user}}=await this.sb.auth.getUser();
     const path=user.id+'/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.jpg';
@@ -694,6 +788,14 @@ class DemoBackend {
   async fotoUrl(path){ return (this.db.fotos||{})[path]||''; }
   async getFirma(){ return clone(this.db.firma||{}); }
   async saveFirma(f){ if (!this.isAdmin()) throw new Error('Keine Berechtigung'); this.db.firma=clone(f); this.save(); }
+  async rpcData(name,a){
+    if (name!=='belegte_termine') return [];
+    const out=this.rows('anfragen').filter(x => x.wunschdatum>=a.p_von && x.wunschdatum<=a.p_bis && /^\d\d:\d\d$/.test(x.wunschzeit||'') && ['Neu','In Bearbeitung','Angebot gesendet','Bestätigt'].includes(x.status))
+      .map(x => ({datum:x.wunschdatum, von:x.wunschzeit, bis:kHHMM(kMin(x.wunschzeit)+Math.max(Number(x.dauer_min)||0,60)), ganztag:false}));
+    this.rows('auftraege').filter(t => t.datum>=a.p_von && t.datum<=a.p_bis && ['Anfrage','Geplant'].includes(t.status) && !this.rows('anfragen').some(x => same(x.id,t.anfrage_id) && x.wunschzeit))
+      .forEach(t => out.push({datum:t.datum,von:'00:00',bis:'23:59',ganztag:true}));
+    return out;
+  }
 }
 function demoSeed(){
   const t=todayISO(), y=t.slice(0,4), d=n => addDays(t,n), now=new Date().toISOString();
@@ -821,7 +923,7 @@ const ROUTES = {
   'admin':{a:'admin',t:'Dashboard',f:adminDashboard}, 'admin-anfragen':{a:'admin',t:'Anfragen',f:adminAnfragen},
   'admin-auftraege':{a:'admin',t:'Aufträge',f:adminAuftraege}, 'admin-kunden':{a:'admin',t:'Kunden',f:adminKunden},
   'admin-angebote':{a:'admin',t:'Angebote',f:adminAngebote}, 'admin-rechnungen':{a:'admin',t:'Rechnungen',f:adminRechnungen},
-  'admin-ausgaben':{a:'admin',t:'Ausgaben',f:adminAusgaben}, 'admin-einstellungen':{a:'admin',t:'Einstellungen',f:adminEinstellungen}
+  'admin-ausgaben':{a:'admin',t:'Ausgaben',f:adminAusgaben}, 'admin-kalender':{a:'admin',t:'Kalender',f:adminKalender}, 'admin-einstellungen':{a:'admin',t:'Einstellungen',f:adminEinstellungen}
 };
 let currentRoute='start';
 function go(r){ if (location.hash==='#'+r) route(); else location.hash='#'+r; }
@@ -1058,7 +1160,7 @@ function viewKonto(){
 }
 function reqCard(a){
   const ang=DB.angebote.find(x => same(x.anfrage_id,a.id));
-  return `<div class="req"><div><h4>${esc(a.art)} · ${a.wunschdatum?dDE(a.wunschdatum):'Termin offen'}${a.flexibel?' <span class="hint">(flexibel)</span>':''}</h4>
+  return `<div class="req"><div><h4>${esc(a.art)} · ${a.wunschdatum?terminText(a):'Termin offen'}${a.flexibel?' <span class="hint">(flexibel)</span>':''}</h4>
     <div class="meta">${esc(a.von_adresse)} → ${esc(a.nach_adresse)}</div><div class="meta">Gestellt am ${dtDE(a.created_at)}</div></div>
     <div class="actions">${badge(a.status)}${ang && aStatus(ang)==='Gesendet'?`<a class="btn ok sm" href="#konto-angebote">Angebot ansehen</a>`:''}
     <button class="btn sm" onclick="kundeAnfrageDetails(${a.id})">Details</button>
@@ -1067,7 +1169,7 @@ function reqCard(a){
 function anfrageDetailsHTML(a){
   const etage=(e,z) => [e,z?'mit Aufzug':(e && e!=='Erdgeschoss'?'ohne Aufzug':'')].filter(Boolean).join(', ');
   const P=PREISE(), um=P.umfang.find(x => x.key===a.umfang), fz=P.fahrzeug.find(x => x.key===a.fahrzeug);
-  return `<dl class="kv"><dt>Art</dt><dd>${esc(a.art)}</dd>${um?`<dt>Umfang</dt><dd>${esc(um.label)}</dd>`:''}${fz?`<dt>Fahrzeug</dt><dd>${esc(fz.label)}</dd>`:''}${a.umfang?`<dt>Helfer</dt><dd>${Number(a.helfer)?esc(a.helfer)+' zusätzlich':'keine (nur Fahrer)'}</dd>`:''}<dt>Wunschtermin</dt><dd>${a.wunschdatum?dDE(a.wunschdatum):'offen'}${a.flexibel?' (flexibel)':''}</dd>
+  return `<dl class="kv"><dt>Art</dt><dd>${esc(a.art)}</dd>${um?`<dt>Umfang</dt><dd>${esc(um.label)}</dd>`:''}${fz?`<dt>Fahrzeug</dt><dd>${esc(fz.label)}</dd>`:''}${a.umfang?`<dt>Helfer</dt><dd>${Number(a.helfer)?esc(a.helfer)+' zusätzlich':'keine (nur Fahrer)'}</dd>`:''}<dt>Wunschtermin</dt><dd>${terminText(a)}${a.flexibel?' (flexibel)':''}</dd>
   <dt>Abholung</dt><dd>${esc(a.von_adresse)}${etage(a.von_etage,a.von_aufzug)?'<br><span class="hint">'+esc(etage(a.von_etage,a.von_aufzug))+'</span>':''}</dd>
   <dt>Lieferung</dt><dd>${esc(a.nach_adresse)}${etage(a.nach_etage,a.nach_aufzug)?'<br><span class="hint">'+esc(etage(a.nach_etage,a.nach_aufzug))+'</span>':''}</dd>
   <dt>Beschreibung</dt><dd style="white-space:pre-wrap">${esc(a.beschreibung)||'—'}</dd><dt>Status</dt><dd>${badge(a.status)}</dd><dt>Fotos</dt><dd><div class="fotos" id="fotos-${a.id}"><span class="hint">Lade …</span></div></dd></dl>`;
@@ -1091,7 +1193,7 @@ function viewAnfrageNeu(){
     <label class="f">Wie viel? *<select id="q-umfang" required><option value="">Bitte wählen …</option>${PREISE().umfang.map(u => `<option value="${esc(u.key)}">${esc(u.label)}</option>`).join('')}</select></label>
     <div class="f full"><span>Fahrzeug *</span><div class="fz-wahl">${PREISE().fahrzeug.map((f,i) => `<label class="fz"><input type="radio" name="q-fz" value="${esc(f.key)}" ${i===0?'checked':''}>${FZ_ICON[f.key]||FZ_ICON.sprinter}<span><b>${esc(f.label)}</b><br><span class="hint">${Number(f.aufpreis)>0?'+ '+eur(f.aufpreis):'ohne Aufpreis'}</span></span></label>`).join('')}</div></div>
     <label class="f">Wie viele Helfer zusätzlich zum Fahrer?<select id="q-helfer">${Array.from({length:(Number(PREISE().helfer_max)||3)+1},(_,i) => `<option value="${i}">${i===0?'Keine – der Fahrer hilft beim Tragen':i===1?'1 Helfer':i+' Helfer'}</option>`).join('')}</select></label>
-    <label class="f">Wunschtermin<input type="date" id="q-datum" min="${todayISO()}"></label>
+    <div class="f full"><span>Wunschtermin *</span><div id="kal"></div><input type="hidden" id="q-datum"><input type="hidden" id="q-zeit"></div>
     <div class="full richtpreis" id="q-preis"></div>
     <label class="chk full"><input type="checkbox" id="q-flex"><span>Mein Termin ist flexibel (± einige Tage)</span></label>
     <label class="f full">Abholadresse * <input id="q-von" placeholder="Straße Nr., PLZ Ort" required></label>
@@ -1148,7 +1250,9 @@ function richtpreisAnzeigen(){
   box.innerHTML=`<b>${mitKm&&r.ok?'Ihr Festpreis':'Ihr Richtpreis: ab'} ${eur(r.summe)}</b>${r.rabatt?` <span class="hint">inkl. ${esc(r.rabatt.name)} ${r.rabatt.prozent} %</span>`:''}<br><span class="hint">${esc(info)}${mitKm&&!r.ok?' Für diese Entfernung erstellen wir Ihr Angebot persönlich.':' Das verbindliche Angebot erhalten Sie direkt nach dem Absenden per E-Mail.'}</span>`;
 }
 ROUTES.anfrage.after = () => {
-  GEO.stand=null;
+  GEO.stand=null; KS.tag=''; KS.zeit=''; KS.belegt={};
+  kKundeMonat(kGrenzen().ab.slice(0,7));
+  $('#q-umfang').addEventListener('change',() => kKundeZeichnen());
   $('#f-anfrage').addEventListener('input',richtpreisAnzeigen); $('#f-anfrage').addEventListener('change',richtpreisAnzeigen);
   ['#q-von','#q-nach'].forEach(id => { $(id).addEventListener('input',() => { clearTimeout(GEO.timer); GEO.timer=setTimeout(entfernungBerechnen,900); }); $(id).addEventListener('change',entfernungBerechnen); });
   $('#q-fotos').onchange = e => {
@@ -1169,10 +1273,12 @@ ROUTES.anfrage.after = () => {
         umfang:$('#q-umfang').value, helfer:Number($('#q-helfer').value)||0, fahrzeug:($('input[name="q-fz"]:checked')||{}).value||'sprinter'};
       try { await entfernungBerechnen(); for (let i=0; i<30 && GEO.stand && GEO.stand.laedt; i++) await new Promise(r => setTimeout(r,500)); } catch(e){}
       const g=GEO.stand; if (g && g.km_strecke!=null && g.schluessel===obj.von_adresse+'|'+obj.nach_adresse){ obj.km_strecke=g.km_strecke; obj.km_anfahrt=g.km_anfahrt; obj.von_geo=g.von_geo; obj.nach_geo=g.nach_geo; }
+      obj.wunschzeit=$('#q-zeit').value; obj.dauer_min=kDauer(obj.umfang);
       if (!obj.umfang){ toast('Bitte angeben, wie viel transportiert werden soll.',true); $('#q-submit').disabled=false; busy(false); return; }
+      if (!obj.wunschdatum || !obj.wunschzeit){ toast('Bitte im Kalender einen Tag und eine Uhrzeit wählen.',true); $('#q-submit').disabled=false; busy(false); return; }
       const c=await backend.insert('anfragen',obj); DB.anfragen.push(c);
       go('konto'); toast('Vielen Dank! Ihr Festpreis-Angebot wird berechnet und kommt in wenigen Minuten per E-Mail und hier in Ihren Kundenbereich.');
-    } catch(err){ toast('Anfrage konnte nicht gesendet werden: '+err.message,true); const b=$('#q-submit'); if (b) b.disabled=false; }
+    } catch(err){ toast('Anfrage konnte nicht gesendet werden: '+err.message,true); const b=$('#q-submit'); if (b) b.disabled=false; if (/vergeben/.test(err.message)){ KS.zeit=''; KS.belegt={}; kKundeMonat(KS.monat); } }
     finally { busy(false); }
   };
 };
@@ -1245,7 +1351,7 @@ ROUTES.profil.after = () => {
 function renderAdminNav(){
   $('#admin-logo').innerHTML=brandHTML('Verwaltung'); setFavicon();
   const neu=DB.anfragen.filter(a => a.status==='Neu').length, angen=DB.angebote.filter(a => a.status==='Angenommen' && !DB.auftraege.some(x => same(x.anfrage_id,a.anfrage_id)&&a.anfrage_id) && !DB.rechnungen.some(r => same(r.angebot_id,a.id))).length;
-  const items=[['admin','Dashboard',0],['admin-anfragen','Anfragen',neu],['admin-auftraege','Aufträge',0],['admin-kunden','Kunden',0],['admin-angebote','Angebote',angen],['admin-rechnungen','Rechnungen',0],['admin-ausgaben','Ausgaben',0],['admin-einstellungen','Einstellungen',0]];
+  const items=[['admin','Dashboard',0],['admin-anfragen','Anfragen',neu],['admin-auftraege','Aufträge',0],['admin-kunden','Kunden',0],['admin-angebote','Angebote',angen],['admin-rechnungen','Rechnungen',0],['admin-ausgaben','Ausgaben',0],['admin-kalender','Kalender',0],['admin-einstellungen','Einstellungen',0]];
   $('#admin-nav').innerHTML=items.map(([r,l,c]) => `<a href="#${r}" class="${r===currentRoute?'on':''}"><span>${l}</span>${c?`<span class="cnt">${c}</span>`:''}</a>`).join('');
   $('#admin-user').textContent=(backend.isDemo?'Demo · ':'')+USER.email;
 }
@@ -1347,7 +1453,7 @@ function tblAnfragen(){
   if (!rows.length) return empty('Keine Anfragen gefunden.');
   return `<div class="table-wrap"><table><thead><tr><th>Eingang</th><th>Kunde</th><th>Art</th><th>Strecke</th><th>Wunschtermin</th><th>Fotos</th><th>Status</th><th></th></tr></thead><tbody>
   ${rows.map(a => { const k=kunde(a.kunde_id); return `<tr><td>${dtDE(a.created_at)}</td><td>${esc(k?k.name:'—')}${k&&k.telefon?`<div class="hint">${esc(k.telefon)}</div>`:''}</td><td>${esc(a.art)}</td>
-    <td>${esc(a.von_adresse)}<div class="hint">→ ${esc(a.nach_adresse)}</div></td><td>${a.wunschdatum?dDE(a.wunschdatum):'offen'}${a.flexibel?'<div class="hint">flexibel</div>':''}</td><td>${(a.fotos||[]).length||''}</td><td>${badge(a.status)}</td>
+    <td>${esc(a.von_adresse)}<div class="hint">→ ${esc(a.nach_adresse)}</div></td><td>${terminText(a)}${a.flexibel?'<div class="hint">flexibel</div>':''}</td><td>${(a.fotos||[]).length||''}</td><td>${badge(a.status)}</td>
     <td><div class="actions"><button class="btn sm pri" onclick="adminAnfrage(${a.id})">Öffnen</button></div></td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function adminAnfragen(){
@@ -1377,7 +1483,7 @@ async function anfrageSpeichern(id){
 function angebotAusAnfrage(id){
   const a=DB.anfragen.find(x => same(x.id,id)); if (!a) return;
   const zus=[a.von_etage&&a.von_etage!=='Erdgeschoss'?`Abholung ${a.von_etage}${a.von_aufzug?' (Aufzug)':''}`:'', a.nach_etage&&a.nach_etage!=='Erdgeschoss'?`Lieferung ${a.nach_etage}${a.nach_aufzug?' (Aufzug)':''}`:''].filter(Boolean).join(', ');
-  openDoc('angebote',null,{kunde_id:a.kunde_id,anfrage_id:a.id,positionen:[{beschreibung:`${a.art}: ${a.von_adresse} → ${a.nach_adresse}${zus?' – '+zus:''}${a.wunschdatum?' – am '+dDE(a.wunschdatum):''}`,menge:1,einheit:'Pauschal',preis:0}]});
+  openDoc('angebote',null,{kunde_id:a.kunde_id,anfrage_id:a.id,positionen:[{beschreibung:`${a.art}: ${a.von_adresse} → ${a.nach_adresse}${zus?' – '+zus:''}${a.wunschdatum?' – am '+terminText(a):''}`,menge:1,einheit:'Pauschal',preis:0}]});
   if (a.status==='Neu') saveItem('anfragen',a.id,{status:'In Bearbeitung'});
 }
 function auftragAusAnfrage(id){
@@ -1635,6 +1741,79 @@ async function logoEntfernen(){
   try { const obj={...FIRMA}; delete obj.Logo; await backend.saveFirma(obj); FIRMA={...DEFAULT_FIRMA,...obj}; toast('Logo entfernt.'); rerender(); }
   catch(e){ toast(e.message,true); }
   finally { busy(false); }
+}
+/* ---------- Admin: Kalender / Verfügbarkeit ---------- */
+const AK={monat:null, belegt:{}};
+function adminKalender(){
+  const K=KAL(); if (!AK.monat) AK.monat=todayISO().slice(0,7);
+  const zeile=w => { const z=K.wochentage[String(w)]; return `<tr><td><label class="chk" style="margin:0"><input type="checkbox" id="kw_on_${w}" ${z?'checked':''}><span>${WOTAG_LANG[w]}</span></label></td>
+    <td><input type="time" id="kw_von_${w}" value="${esc(z?z[0]:'08:00')}" step="1800"></td><td><input type="time" id="kw_bis_${w}" value="${esc(z?z[1]:'18:00')}" step="1800"></td></tr>`; };
+  return `<div class="card"><h3>Wann kann gefahren werden?</h3><p class="hint" style="margin-top:-6px">Kunden sehen im Anfrageformular nur Uhrzeiten innerhalb dieser Zeiten. Bereits gebuchte Zeiten werden automatisch gesperrt.</p>
+    <div class="table-wrap"><table><thead><tr><th>Tag</th><th>von</th><th>bis</th></tr></thead><tbody>${[1,2,3,4,5,6,0].map(zeile).join('')}</tbody></table></div>
+    <div class="form-grid" style="margin-top:12px">
+      <label class="f">Termine im Abstand von<select id="k_raster">${[30,60,120].map(v => `<option value="${v}" ${Number(K.raster)===v?'selected':''}>${v===30?'30 Minuten':v/60+' Std.'}</option>`).join('')}</select></label>
+      <label class="f">Pause zwischen zwei Aufträgen (Min.)<input type="number" id="k_puffer" step="15" value="${esc(K.puffer)}"></label>
+      <label class="f">Frühestens buchbar ab (Tage ab heute)<input type="number" id="k_vorlauf" min="0" value="${esc(K.vorlauf)}"></label>
+      <label class="f">Buchbar für die nächsten (Wochen)<input type="number" id="k_wochen" min="1" max="52" value="${esc(K.wochen)}"></label></div>
+    <div class="form-foot"><button class="btn pri" onclick="kWochenplanSpeichern()">Wochenplan speichern</button></div></div>
+  <div class="card"><h3>Kalender</h3><p class="hint" style="margin-top:-6px">Auf einen Tag tippen, um ihn zu sperren (z. B. Urlaub) oder andere Zeiten einzutragen. Gelb = besondere Zeiten, grau = nicht verfügbar, rot = voll.</p>
+    <div id="akal"><div class="hint">Lade …</div></div></div>`;
+}
+ROUTES['admin-kalender'].after = () => akLaden(AK.monat);
+async function akLaden(ym){
+  AK.monat=ym;
+  try { AK.belegt=await kBelegtLaden(ym); } catch(e){ AK.belegt={}; toast('Belegte Termine konnten nicht geladen werden: '+e.message,true); }
+  akZeichnen();
+}
+function akBuchungen(iso){
+  const a=DB.anfragen.filter(x => x.wunschdatum===iso && ['Neu','In Bearbeitung','Angebot gesendet','Bestätigt'].includes(x.status)).sort((p,q) => String(p.wunschzeit).localeCompare(String(q.wunschzeit)));
+  const t=DB.auftraege.filter(x => x.datum===iso && ['Anfrage','Geplant'].includes(x.status) && !a.some(y => same(y.id,x.anfrage_id)));
+  return {a,t};
+}
+function akZeichnen(){
+  const box=$('#akal'); if (!box) return;
+  const K=KAL(), ym=AK.monat, [y,m]=ym.split('-').map(Number), t=todayISO();
+  const zellen=kMonatsTage(ym).map(iso => {
+    if (!iso) return '<span></span>';
+    const z=kArbeitszeit(iso,K), extra=iso in K.ausnahmen, {a,t:au}=akBuchungen(iso), n=a.length+au.length;
+    const st=!z?'zu':kTagStatus(iso,kDauer('moebel_klein'),AK.belegt,{...K,vorlauf:-9999,wochen:9999})==='voll'?'voll':extra?'extra':'frei';
+    return `<button type="button" class="kt ${st}${iso===t?' gew':''}" onclick="akTag('${iso}')">${Number(iso.slice(8))}<small>${z?z[0]+'–'+z[1]:'geschlossen'}</small>${n?`<small><b>${n} Termin${n>1?'e':''}</b></small>`:''}</button>`;
+  }).join('');
+  box.innerHTML=`<div class="kal akal" style="max-width:none"><div class="kal-kopf"><button type="button" class="btn sm" onclick="akLaden('${kMonatPlus(ym,-1)}')">‹</button><b>${MONATE[m-1]} ${y}</b><button type="button" class="btn sm" onclick="akLaden('${kMonatPlus(ym,1)}')">›</button></div>
+    <div class="kal-grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<span class="kw">${d}</span>`).join('')}${zellen}</div></div>`;
+}
+function akTag(iso){
+  const K=KAL(), aus=K.ausnahmen[iso], plan=K.wochentage[String(kWotag(iso))], {a,t}=akBuchungen(iso);
+  const modus=!(iso in K.ausnahmen)?'normal':aus?'zeit':'gesperrt', z=aus||plan||['08:00','18:00'];
+  const liste=[...a.map(x => `<li><b>${esc(x.wunschzeit||'ohne Uhrzeit')}</b> – ${esc(x.art)}, ${esc(kundeName(x.kunde_id))} ${badge(x.status)}<div class="hint">${esc(x.von_adresse)} → ${esc(x.nach_adresse)}</div></li>`), ...t.map(x => `<li><b>ganzer Tag</b> – Auftrag: ${esc(x.titel)} ${badge(x.status)}</li>`)].join('');
+  showModal(`${WOTAG_LANG[kWotag(iso)]}, ${dDE(iso)}`,`
+    <h4 style="margin:0 0 6px">Termine an diesem Tag</h4>${liste?`<ul style="padding-left:18px;margin:0 0 14px">${liste}</ul>`:'<p class="hint">Noch keine Termine.</p>'}
+    <h4 style="margin:0 0 6px">Verfügbarkeit</h4>
+    <label class="chk"><input type="radio" name="akm" value="normal" ${modus==='normal'?'checked':''}><span>Normal laut Wochenplan (${plan?esc(plan[0]+'–'+plan[1]+' Uhr'):'nicht verfügbar'})</span></label>
+    <label class="chk"><input type="radio" name="akm" value="gesperrt" ${modus==='gesperrt'?'checked':''}><span>Ganzer Tag gesperrt / nicht verfügbar</span></label>
+    <label class="chk"><input type="radio" name="akm" value="zeit" ${modus==='zeit'?'checked':''}><span>Andere Zeiten an diesem Tag:</span></label>
+    <div class="form-grid" style="margin-left:26px"><label class="f">von<input type="time" id="akz_von" value="${esc(z[0])}" step="1800"></label><label class="f">bis<input type="time" id="akz_bis" value="${esc(z[1])}" step="1800"></label></div>
+    <div class="form-foot"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn pri" onclick="akTagSpeichern('${iso}')">Speichern</button></div>`);
+}
+async function akTagSpeichern(iso){
+  const K=KAL(), modus=($('input[name="akm"]:checked')||{}).value||'normal', aus={...K.ausnahmen};
+  if (modus==='normal') delete aus[iso];
+  else if (modus==='gesperrt') aus[iso]=null;
+  else { const v=$('#akz_von').value, b=$('#akz_bis').value; if (!(kMin(b)>kMin(v))) return toast('„bis“ muss nach „von“ liegen.',true); aus[iso]=[v,b]; }
+  const t=todayISO(); Object.keys(aus).forEach(d => { if (d<addDays(t,-7)) delete aus[d]; });
+  closeModal();
+  await firmaSpeichern({...FIRMA, Kalender:{...K, ausnahmen:aus}},'Tag gespeichert.');
+}
+async function kWochenplanSpeichern(){
+  const K=KAL(), wt={};
+  for (const w of [0,1,2,3,4,5,6]){
+    if (!$('#kw_on_'+w).checked){ wt[w]=null; continue; }
+    const v=$('#kw_von_'+w).value, b=$('#kw_bis_'+w).value;
+    if (!(kMin(b)>kMin(v))) return toast(`${WOTAG_LANG[w]}: „bis“ muss nach „von“ liegen.`,true);
+    wt[w]=[v,b];
+  }
+  await firmaSpeichern({...FIRMA, Kalender:{...K, wochentage:wt, raster:Number($('#k_raster').value)||60, puffer:Math.max(0,Number($('#k_puffer').value)||0),
+    vorlauf:Math.max(0,Number($('#k_vorlauf').value)||0), wochen:Math.min(52,Math.max(1,Number($('#k_wochen').value)||8))}},'Wochenplan gespeichert.');
 }
 function preiseEinstellungenHTML(){
   const P=PREISE(), n=(k,l,step='1') => `<label class="f">${esc(l)}<input id="p_${k}" type="number" step="${step}" value="${esc(P[k])}"></label>`;
