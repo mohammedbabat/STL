@@ -269,24 +269,50 @@ function berechneAngebot(Pin, a, ctx) {
 const UA = { "User-Agent": "STL-Webseite/1.0 (info@sicher-tl.de)", "Accept-Language": "de" };
 const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const geoCache = new Map<string, [number, number] | null>();
+const geoLog: string[] = [];
 async function geocode(adr: string): Promise<[number, number] | null> {
   const q = String(adr || "").trim();
   if (q.length < 4) return null;
   if (geoCache.has(q)) return geoCache.get(q)!;
-  await warte(1100); // Nominatim: höchstens 1 Anfrage pro Sekunde
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=${encodeURIComponent(q)}`, { headers: UA });
-  if (!res.ok) return null;
-  const d = await res.json();
-  const p: [number, number] | null = d?.[0] ? [Number(d[0].lon), Number(d[0].lat)] : null;
-  geoCache.set(q, p);
+  let p: [number, number] | null = null;
+  // 1) Photon (OpenStreetMap, ohne Schlüssel)
+  try {
+    const res = await fetch(`https://photon.komoot.io/api/?limit=1&lang=de&lat=50.8&lon=7.15&q=${encodeURIComponent(q)}`, { headers: UA });
+    if (res.ok) {
+      const d = await res.json();
+      const f = d?.features?.[0];
+      if (f && f.properties?.countrycode === "DE") p = [Number(f.geometry.coordinates[0]), Number(f.geometry.coordinates[1])];
+    } else geoLog.push("photon " + res.status);
+  } catch (e) { geoLog.push("photon " + (e as Error).message); }
+  // 2) Nominatim als Ausweichlösung (höchstens 1 Anfrage pro Sekunde)
+  if (!p) {
+    try {
+      await warte(1100);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=${encodeURIComponent(q)}`, { headers: UA });
+      if (res.ok) { const d = await res.json(); if (d?.[0]) p = [Number(d[0].lon), Number(d[0].lat)]; }
+      else geoLog.push("nominatim " + res.status);
+    } catch (e) { geoLog.push("nominatim " + (e as Error).message); }
+  }
+  if (p) geoCache.set(q, p);
   return p;
 }
+function luftlinieKm(a: [number, number], b: [number, number]): number {
+  const R = 6371, rad = (x: number) => x * Math.PI / 180;
+  const dLat = rad(b[1] - a[1]), dLon = rad(b[0] - a[0]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
 async function strasseKm(a: [number, number], b: [number, number]): Promise<number | null> {
-  const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=false`, { headers: UA });
-  if (!res.ok) return null;
-  const d = await res.json();
-  const m = d?.routes?.[0]?.distance;
-  return typeof m === "number" ? m / 1000 : null;
+  try {
+    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=false`, { headers: UA });
+    if (res.ok) {
+      const d = await res.json();
+      const m = d?.routes?.[0]?.distance;
+      if (typeof m === "number") return m / 1000;
+    } else geoLog.push("osrm " + res.status);
+  } catch (e) { geoLog.push("osrm " + (e as Error).message); }
+  // Ausweichlösung: Luftlinie × 1,3 (typischer Umwegfaktor Straße)
+  return Math.round(luftlinieKm(a, b) * 1.3 * 10) / 10;
 }
 const heuteBerlin = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
 const plusTage = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -343,7 +369,9 @@ async function autoAngebot(F: Rec, a: Rec): Promise<{ angebot?: Rec; grund?: str
 }
 
 // ---------------------------------------------------------------- A) Datenbank-Ereignisse
+let letzteInfo = "";
 async function ereignis(event: string, r: Rec) {
+  letzteInfo = "";
   const F = await firma();
   const k = await kunde(r.kunde_id);
   const kundeMail = k?.email ? [k.email] : [];
@@ -357,7 +385,10 @@ ${zeile("Kunde", `<b>${esc(k.name)}</b>`)}${zeile("Telefon", k.telefon ? `<a hre
       fotos = (data ?? []).map((d: Rec) => d.signedUrl).filter(Boolean);
     }
     let auto: { angebot?: Rec; grund?: string } = {};
+    geoLog.length = 0;
     try { auto = await autoAngebot(F, r); } catch (e) { auto = { grund: "Fehler: " + (e as Error).message }; }
+    letzteInfo = auto.angebot ? `Angebot ${auto.angebot.nummer} ${auto.angebot.brutto}` : `kein Angebot: ${auto.grund}${geoLog.length ? " [" + geoLog.join("; ") + "]" : ""}`;
+    console.log("auto-angebot:", letzteInfo);
     const autoInfo = auto.angebot
       ? `<p style="background:#e9f6ee;border:1px solid #bfe2cc;border-radius:8px;padding:10px 12px"><b>✅ Automatisches Angebot ${esc(auto.angebot.nummer)} über ${eur(auto.angebot.brutto)}</b> wurde an den Kunden gesendet.<br>` +
         `<span style="font-size:13px;color:#55705f">Strecke ca. ${esc(auto.angebot.km_strecke)} km${auto.angebot.km_anfahrt != null ? `, Anfahrt ca. ${esc(auto.angebot.km_anfahrt)} km` : ""}${auto.angebot.rabatt ? `, ${esc(auto.angebot.rabatt.name)} ${esc(auto.angebot.rabatt.prozent)} %` : ""}. Bitte kurz prüfen – im Admin-Bereich kannst du es ändern.</span></p>` + positionen(auto.angebot)
@@ -526,7 +557,7 @@ Deno.serve(async (req) => {
     const { event, record } = JSON.parse(text);
     if (!event || !record) return antwort("Ungültige Daten", 400);
     await ereignis(event, record);
-    return antwort("OK " + event);
+    return antwort("OK " + event + (letzteInfo ? " – " + letzteInfo : ""));
   } catch (e) {
     console.error(e);
     const msg = (e as Error).message;
